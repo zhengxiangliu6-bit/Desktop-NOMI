@@ -10,6 +10,9 @@ class ChineseRecognizer:
             num_threads=threads, sample_rate=16000, enable_endpoint_detection=True,
             rule1_min_trailing_silence=2.4, rule2_min_trailing_silence=0.9,
             rule3_min_utterance_length=20, provider='cpu', debug=False)
+        self.new_stream()
+
+    def new_stream(self):
         self.stream = self.engine.create_stream()
         self.previous = ''
 

@@ -1,3 +1,8 @@
+# 免费 Wi-Fi 语音识别
+
+本地网关启动器复用 Windows Sherpa 环境和锁定模型，按请求创建独立识别流。TLS 和设备令牌继续沿用，详见 WIFI_VOICE。
+
+验证：本机 HTTP 网关用真实 Sherpa 模型将公开参考 PCM 转录为“打开空调”，未设置供应商密钥。71 项后端测试通过。Windows 和实体板联调待验证。
 # H4 Wi-Fi 语音试用
 
 分支 feat/h4-wifi-voice 增加按 BOOT 录制四秒、HTTPS 转录网关、表情白名单和固定回复。运行配置与验收见 [Wi-Fi 语音试用](WIFI_VOICE.md)。实际网关部署、供应商请求和实体测试待执行。

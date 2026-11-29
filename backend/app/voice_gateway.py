@@ -7,6 +7,7 @@ import wave
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 COMMANDS = {
@@ -31,9 +32,10 @@ def action_for(transcript: str) -> str | None:
 @app.post("/device/voice")
 async def voice(request: Request):
     token = os.getenv("NOMI_DEVICE_TOKEN", "")
+    local_asr = getattr(request.app.state, "local_asr", None)
     key = os.getenv("NOMI_ASR_API_KEY", "")
     auth = request.headers.get("authorization", "").encode()
-    if len(token) < 24 or not key:
+    if len(token) < 24 or (local_asr is None and not key):
         raise HTTPException(503, "Voice gateway is not configured")
     if not hmac.compare_digest(auth, f"Bearer {token}".encode()):
         raise HTTPException(401, "Unauthorized")
@@ -46,6 +48,12 @@ async def voice(request: Request):
         pcm.extend(chunk)
     if len(pcm) < 3200 or len(pcm) % 2:
         raise HTTPException(422, "Invalid PCM length")
+    if local_asr is not None:
+        try:
+            transcript = await run_in_threadpool(local_asr, pcm)
+        except Exception:
+            raise HTTPException(502, "Local transcription failed") from None
+        return {"text": transcript[:180], "action": action_for(transcript)}
     wav = io.BytesIO()
     with wave.open(wav, "wb") as out:
         out.setparams((1, 2, 16000, 0, "NONE", "not compressed"))

@@ -42,3 +42,14 @@ python -m serial.tools.miniterm COM3 115200 --eol CRLF
 ```
 
 看到 `Wi-Fi connected` 后，等待设备获取时间。短按 Key2，在聆听表情出现后说“开心一点”，核对串口转录、表情和播放。使用实际网络、凭据、板子和供应商完成验收。若转录出错，先看 `wifi_voice` 的 Wi-Fi、时间、采音或 HTTP 错误。
+
+## 免费方案：Windows 本地识别
+
+在仓库根目录逐行运行，复用已安装的 Sherpa-ONNX 和模型缓存：
+
+```bat
+"D:\NOMI-ASR-debug\pc\.venv\Scripts\python.exe" -m pip install "fastapi>=0.115,<1" "uvicorn>=0.34,<1" "httpx>=0.28,<1"
+"D:\NOMI-ASR-debug\pc\.venv\Scripts\python.exe" backend\scripts\run_local_voice.py "D:\NOMI-ASR-debug\pc"
+```
+
+仅输入板子配置里的设备令牌。模型在 Windows CPU 上转录，无 API Key 或按次识别费用。沿用上文的 HTTPS 地址和 `/device/voice` 路径。若用 Cloudflare 临时隧道，音频会经其转发到 Windows，识别仍由本地模型执行。测试期间保持电脑、网关和隧道开启。如果固件地址和令牌仍有效，换转录方式无需重刷。
