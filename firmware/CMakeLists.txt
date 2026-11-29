@@ -3,6 +3,7 @@ set(IDF_TARGET esp32s3)
 set(ENV{IDF_COMPONENT_MANAGER} "0")
 set(COMPONENTS main)
 set(EXTRA_COMPONENT_DIRS
+    "${CMAKE_CURRENT_LIST_DIR}/.deps/esp-protocols/components/esp_websocket_client"
     "${CMAKE_CURRENT_LIST_DIR}/.deps/esp-sr"
     "${CMAKE_CURRENT_LIST_DIR}/.deps/espressif__esp-dsp"
     "${CMAKE_CURRENT_LIST_DIR}/.deps/esp-adf/components/esp_codec_dev")

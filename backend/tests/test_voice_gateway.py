@@ -3,7 +3,9 @@ import wave
 from unittest.mock import patch
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from app.voice_gateway import action_for, app
 
@@ -61,3 +63,65 @@ def test_local_transcription_needs_no_provider_key(monkeypatch):
                      "Content-Type": "application/octet-stream"},
         )
     assert result.json() == {"text": "开心一点", "action": "happy"}
+
+
+def test_websocket_prints_partial_before_stop(monkeypatch, capsys):
+    token = "test-device-token-at-least-24"
+    monkeypatch.setenv("NOMI_DEVICE_TOKEN", token)
+
+    class Stream:
+        def feed(self, pcm):
+            assert pcm == bytes(640)
+            return [("临时", "你好，小米同学")]
+
+        def finish(self):
+            return [("最终", "你好，小米同学")]
+
+    monkeypatch.setattr(app.state, "open_local_stream", Stream, raising=False)
+    client = TestClient(app)
+    with client.websocket_connect(
+        "/device/voice/stream", headers={"Authorization": f"Bearer {token}"}
+    ) as socket:
+        assert socket.receive_text() == "ready"
+        socket.send_bytes(bytes(640))
+        # A malformed next frame is processed only after the previous chunk is decoded.
+        socket.send_bytes(b"x")
+        assert socket.receive()["code"] == 1003
+        assert "[临时] 你好，小米同学" in capsys.readouterr().out
+
+    with client.websocket_connect(
+        "/device/voice/stream", headers={"Authorization": f"Bearer {token}"}
+    ) as socket:
+        assert socket.receive_text() == "ready"
+        socket.send_bytes(bytes(640))
+        socket.send_text("stop")
+        assert socket.receive_text() == "done"
+        assert "[最终] 你好，小米同学" in capsys.readouterr().out
+
+
+def test_websocket_requires_token_and_only_final_triggers_action(monkeypatch, capsys):
+    token = "test-device-token-at-least-24"
+    monkeypatch.setenv("NOMI_DEVICE_TOKEN", token)
+
+    class Stream:
+        def feed(self, pcm):
+            if any(pcm):
+                return [("最终", "小米同学开心一点")]
+            return [("临时", "小米同学开心一点")]
+
+    monkeypatch.setattr(app.state, "open_local_stream", Stream, raising=False)
+    client = TestClient(app)
+
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/device/voice/stream"):
+            raise AssertionError("Unauthenticated WebSocket was accepted")
+    with client.websocket_connect(
+        "/device/voice/stream", headers={"Authorization": f"Bearer {token}"}
+    ) as socket:
+        assert socket.receive_text() == "ready"
+        socket.send_bytes(bytes(640))
+        socket.send_bytes(b"\x01" * 640)
+        assert socket.receive_text() == "face:happy"
+    assert capsys.readouterr().out.splitlines() == [
+        "[临时] 小米同学开心一点", "[最终] 小米同学开心一点"
+    ]

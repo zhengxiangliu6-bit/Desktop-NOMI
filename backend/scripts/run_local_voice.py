@@ -21,7 +21,10 @@ def main():
 
     from app.voice_gateway import app
 
-    recognizer = ChineseRecognizer(verify_model(args.cache))
+    model = verify_model(args.cache)
+    recognizer = ChineseRecognizer(model)
+    streaming = ChineseRecognizer(model)
+    sys.stdout.reconfigure(encoding="utf-8")
     token = getpass.getpass("Device token: ").strip()
     if len(token) < 24:
         parser.error("Device token must be at least 24 characters")
@@ -38,7 +41,14 @@ def main():
         return " ".join(text for kind, text in events if kind == "最终")
 
     app.state.local_asr = transcribe
-    uvicorn.run(app, host="127.0.0.1", port=8788)
+    def open_local_stream():
+        streaming.new_stream()
+        return streaming
+
+    app.state.open_local_stream = open_local_stream
+    print("[就绪] Wi-Fi 实时中文转录，等待设备开始。", flush=True)
+    uvicorn.run(app, host="127.0.0.1", port=8788, ws="websockets",
+                ws_max_size=1024, ws_max_queue=16)
 
 
 if __name__ == "__main__":

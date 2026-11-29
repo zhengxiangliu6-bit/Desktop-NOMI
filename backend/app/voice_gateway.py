@@ -1,4 +1,5 @@
 """Dedicated device gateway. Run separately from the browser/chat application."""
+import asyncio
 import hmac
 import io
 import os
@@ -6,7 +7,7 @@ import re
 import wave
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -74,3 +75,59 @@ async def voice(request: Request):
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         raise HTTPException(502, "Speech provider failed") from None
     return {"text": transcript[:180], "action": action_for(transcript)}
+
+
+@app.websocket("/device/voice/stream")
+async def voice_stream(socket: WebSocket):
+    token = os.getenv("NOMI_DEVICE_TOKEN", "")
+    factory = getattr(socket.app.state, "open_local_stream", None)
+    auth = socket.headers.get("authorization", "").encode()
+    if len(token) < 24 or not hmac.compare_digest(auth, f"Bearer {token}".encode()):
+        await socket.close(code=1008)
+        return
+    if factory is None or getattr(socket.app.state, "stream_active", False):
+        await socket.close(code=1013)
+        return
+    socket.app.state.stream_active = True
+
+    async def publish(events):
+        for kind, transcript in events:
+            # Keep console output local and prevent control characters in transcripts.
+            print(f"[{kind}] " + "".join(c for c in transcript if c.isprintable()), flush=True)
+            action = action_for(transcript) if kind == "最终" else None
+            if action:
+                await socket.send_text(f"face:{action}")
+                return True
+        return False
+
+    try:
+        await socket.accept()
+        recognizer = await run_in_threadpool(factory)
+        await socket.send_text("ready")
+        limit = 16000 * 2 * 120
+        while limit > 0:
+            message = await asyncio.wait_for(socket.receive(), timeout=5)
+            if message["type"] == "websocket.disconnect":
+                return
+            if message.get("text") == "stop":
+                break
+            pcm = message.get("bytes")
+            if pcm is None or len(pcm) != 640:
+                await socket.close(code=1003)
+                return
+            limit -= len(pcm)
+            if await publish(await run_in_threadpool(recognizer.feed, pcm)):
+                await socket.close()
+                return
+        if not await publish(await run_in_threadpool(recognizer.finish)):
+            await socket.send_text("done")
+        await socket.close()
+    except WebSocketDisconnect:
+        pass
+    except TimeoutError:
+        await socket.close(code=1008)
+    except Exception:
+        print("[异常] 流式识别失败", flush=True)
+        await socket.close(code=1011)
+    finally:
+        socket.app.state.stream_active = False

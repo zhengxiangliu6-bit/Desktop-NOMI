@@ -1,4 +1,4 @@
-> H4 按键 Wi-Fi 语音试用见 [部署与烧录步骤](docs/WIFI_VOICE.md)。
+> H4 支持 [Wi-Fi 实时中文转录与 Windows 烧录](docs/WIFI_VOICE.md)。
 
 > **0.6.3输入诊断**：修正AFE VAD缓存补回，新增板上官方PCM自检、原始/AFE双路串口音频和推理/堆统计。电脑只接收、不参与识别；默认不录音。新版本尚待实机验证，见[调试步骤](docs/LOCAL_VOICE_TRACE.md)。
 

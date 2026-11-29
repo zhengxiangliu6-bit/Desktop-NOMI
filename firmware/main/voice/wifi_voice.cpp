@@ -7,43 +7,64 @@
 #include "driver/gpio.h"
 #include "esp_crt_bundle.h"
 #include "esp_event.h"
-#include "esp_heap_caps.h"
-#include "esp_http_client.h"
+#include "esp_websocket_client.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
 #include <ctime>
 #include "esp_wifi.h"
 #include "nvs_flash.h"
-#include "cJSON.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include <atomic>
 #include <cstdio>
-#include <new>
 #include <cstring>
+#include <string_view>
 
 extern const uint8_t okay_start[] asm("_binary_okay_pcm_start");
 extern const uint8_t okay_end[] asm("_binary_okay_pcm_end");
 namespace nomi {
 namespace {
 constexpr auto button = GPIO_NUM_0;
-constexpr size_t samples = 4 * 16000;
+constexpr size_t frame_samples = 320; // 20 ms at 16 kHz
 constexpr auto tag = "wifi_voice";
 std::atomic<const char *> pending{nullptr};
 std::atomic<bool> online{false};
 std::atomic<bool> clock_started{false};
-struct Response { char data[4096]{}; size_t used = 0; };
-esp_err_t receive(esp_http_client_event_t *event) {
-    auto &body = *static_cast<Response *>(event->user_data);
-    if (event->event_id == HTTP_EVENT_ON_DATA) {
-        const size_t count = event->data_len;
-        if (count >= sizeof(body.data) - body.used) return ESP_FAIL;
-        std::memcpy(body.data + body.used, event->data, count);
-        body.used += count;
+struct StreamState {
+    std::atomic<bool> ready{false};
+    std::atomic<bool> finished{false};
+    std::atomic<bool> disconnected{false};
+    std::atomic<const char *> action{nullptr};
+};
+
+void websocket_event(void *context, esp_event_base_t, int32_t event, void *data) {
+    auto &state = *static_cast<StreamState *>(context);
+    const auto &frame = *static_cast<const esp_websocket_event_data_t *>(data);
+    if (event == WEBSOCKET_EVENT_DISCONNECTED || event == WEBSOCKET_EVENT_ERROR) {
+        if (!state.finished)
+            ESP_LOGW(tag, "Stream disconnected; handshake HTTP %d",
+                     frame.error_handle.esp_ws_handshake_status_code);
+        state.disconnected = true;
+        return;
     }
-    return ESP_OK;
+    if (event != WEBSOCKET_EVENT_DATA || frame.op_code != 1 || !frame.fin ||
+        frame.payload_offset || frame.data_len != frame.payload_len ||
+        frame.data_len <= 0 || frame.data_len >= 32) return;
+    char message[32]{};
+    std::memcpy(message, frame.data_ptr, frame.data_len);
+    if (!std::strcmp(message, "ready")) state.ready = true;
+    if (!std::strcmp(message, "done")) state.finished = true;
+    if (std::strncmp(message, "face:", 5)) return;
+    for (const auto &design : face_designs) {
+        if (std::strcmp(design.command, message + 5) == 0) {
+            state.action = design.command;
+            state.finished = true;
+            return;
+        }
+    }
 }
+
 void network(void *, esp_event_base_t base, int32_t id, void *) {
     if (base == IP_EVENT) {
         if (!clock_started.exchange(true)) {
@@ -55,55 +76,78 @@ void network(void *, esp_event_base_t base, int32_t id, void *) {
     }
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) online = false;
 }
-const char *transcribe(const int16_t *pcm) {
-    auto *response = new (std::nothrow) Response;
-    if (!response) return nullptr;
-    esp_http_client_config_t config{};
-    config.url = CONFIG_NOMI_WIFI_VOICE_URL;
+const char *stream_audio(AudioInput &audio) {
+    // Keep the existing HTTPS configuration. Only this connection appends the streaming route.
+    char uri[sizeof(CONFIG_NOMI_WIFI_VOICE_URL) + sizeof("/stream")];
+    std::snprintf(uri, sizeof(uri), "wss://%s/stream", CONFIG_NOMI_WIFI_VOICE_URL + 8);
+    char auth[sizeof(CONFIG_NOMI_WIFI_DEVICE_TOKEN) + sizeof("Authorization: Bearer \r\n")];
+    std::snprintf(auth, sizeof(auth), "Authorization: Bearer %s\r\n", CONFIG_NOMI_WIFI_DEVICE_TOKEN);
+
+    StreamState state;
+    esp_websocket_client_config_t config{};
+    config.uri = uri;
+    config.headers = auth;
+    config.user_context = &state;
     config.crt_bundle_attach = esp_crt_bundle_attach;
-    config.timeout_ms = 20000;
-    config.disable_auto_redirect = true;
-    config.event_handler = receive;
-    config.user_data = response;
-    auto client = esp_http_client_init(&config);
-    const char *action = nullptr;
-    if (client) {
-        char auth[sizeof(CONFIG_NOMI_WIFI_DEVICE_TOKEN) + 8];
-        std::snprintf(auth, sizeof(auth), "Bearer %s", CONFIG_NOMI_WIFI_DEVICE_TOKEN);
-        esp_http_client_set_method(client, HTTP_METHOD_POST);
-        esp_http_client_set_header(client, "Authorization", auth);
-        esp_http_client_set_header(client, "Content-Type", "application/octet-stream");
-        esp_http_client_set_post_field(client, reinterpret_cast<const char *>(pcm), samples * 2);
-        auto result = esp_http_client_perform(client);
-        const int status = esp_http_client_get_status_code(client);
-        if (result == ESP_OK && status == 200) {
-            auto *json = cJSON_Parse(response->data);
-            const auto *text = cJSON_GetObjectItemCaseSensitive(json, "text");
-            const auto *face = cJSON_GetObjectItemCaseSensitive(json, "action");
-            if (cJSON_IsString(text)) {
-                for (char *p = text->valuestring; *p; ++p)
-                    if (static_cast<unsigned char>(*p) < 32 || *p == 127) *p = ' ';
-                ESP_LOGI(tag, "TRANSCRIPT %s", text->valuestring);
+    config.disable_auto_reconnect = true;
+    config.network_timeout_ms = 4000;
+    config.buffer_size = 1024;
+    auto client = esp_websocket_client_init(&config);
+    if (!client) return nullptr;
+    if (esp_websocket_register_events(client, WEBSOCKET_EVENT_ANY, websocket_event, &state) != ESP_OK ||
+        esp_websocket_client_start(client) != ESP_OK) {
+        esp_websocket_client_destroy(client);
+        return nullptr;
+    }
+
+    for (unsigned i = 0; i < 200 && !state.ready && !state.disconnected; ++i)
+        vTaskDelay(pdMS_TO_TICKS(30));
+
+    if (state.ready && !state.disconnected && audio.open() == ESP_OK) {
+        pending = "listening";
+        ESP_LOGI(tag, "STREAM_READY; speak now, press BOOT again to stop");
+        bool released = false;
+        bool manual_stop = false;
+        bool audio_ok = true;
+        int16_t stereo[frame_samples * 2];
+        int16_t mono[frame_samples];
+        size_t offset = 0;
+        size_t sent = 0;
+        while (!state.finished && !state.disconnected && sent < 120 * 50) {
+            if (gpio_get_level(button)) released = true;
+            else if (released) { manual_stop = true; break; }
+            size_t got = 0;
+            const auto capacity = (frame_samples - offset) * 4;
+            if (audio.read(stereo, capacity, &got) != ESP_OK || !got ||
+                got > capacity || got % 4 || audio.overflows()) {
+                ESP_LOGW(tag, "Stream audio input stalled or overflowed");
+                audio_ok = false;
+                break;
             }
-            if (cJSON_IsString(face))
-                for (const auto &design : face_designs)
-                    if (std::strcmp(design.command, face->valuestring) == 0) action = design.command;
-            cJSON_Delete(json);
-        } else ESP_LOGW(tag, "Transcription failed: %s HTTP %d", esp_err_to_name(result), status);
-        esp_http_client_cleanup(client);
+            for (size_t i = 0; i < got / 4; ++i) mono[offset++] = stereo[i * 2];
+            if (offset != frame_samples) continue;
+            if (esp_websocket_client_send_bin(client, reinterpret_cast<const char *>(mono),
+                    sizeof(mono), pdMS_TO_TICKS(150)) != sizeof(mono)) {
+                ESP_LOGW(tag, "Stream audio send failed");
+                audio_ok = false;
+                break;
+            }
+            offset = 0;
+            ++sent;
+        }
+        audio.close();
+        if (audio_ok && !state.finished && !state.disconnected) {
+            if (manual_stop) esp_websocket_client_send_text(client, "stop", 4, pdMS_TO_TICKS(300));
+            for (unsigned i = 0; i < 100 && !state.finished && !state.disconnected; ++i)
+                vTaskDelay(pdMS_TO_TICKS(30));
+        }
+        ESP_LOGI(tag, "STREAM_STOPPED frames=%u", unsigned(sent));
+    } else {
+        ESP_LOGW(tag, "Stream or microphone not ready");
     }
-    delete response;
-    return action;
-}
-bool record(AudioInput &audio, int16_t *pcm) {
-    int16_t stereo[640];
-    for (size_t offset = 0; offset < samples;) {
-        size_t got = 0;
-        if (audio.read(stereo, sizeof(stereo), &got) != ESP_OK || !got ||
-            got > sizeof(stereo) || got % 4 || audio.overflows()) return false;
-        for (size_t i = 0; i < got / 4 && offset < samples; ++i) pcm[offset++] = stereo[i * 2];
-    }
-    return true;
+    esp_websocket_client_stop(client);
+    esp_websocket_client_destroy(client);
+    return state.action.load();
 }
 void task(void *) {
     AudioInput audio;
@@ -126,16 +170,7 @@ void task(void *) {
             ESP_LOGW(tag, "Wi-Fi or clock not ready");
             continue;
         }
-        auto *pcm = static_cast<int16_t *>(heap_caps_malloc(samples * 2, MALLOC_CAP_SPIRAM));
-        if (!pcm) { ESP_LOGE(tag, "PCM allocation failed"); continue; }
-        if (audio.open() != ESP_OK) { heap_caps_free(pcm); continue; }
-        pending = "listening";
-        ESP_LOGI(tag, "Recording for four seconds");
-        const bool recorded = record(audio, pcm);
-        audio.close();
-        pending = "thinking";
-        const auto *action = recorded ? transcribe(pcm) : nullptr;
-        heap_caps_free(pcm);
+        const auto *action = stream_audio(audio);
         pending = action ? action : "idle";
         if (action && audio.open() == ESP_OK) {
             if (player.begin(audio, reinterpret_cast<const int16_t *>(okay_start), (okay_end-okay_start)/2)) {
@@ -153,7 +188,10 @@ void task(void *) {
 }
 }
 void wifi_voice_start() {
-    if (std::strncmp(CONFIG_NOMI_WIFI_VOICE_URL, "https://", 8) ||
+    constexpr std::string_view url = CONFIG_NOMI_WIFI_VOICE_URL;
+    constexpr std::string_view path = "/device/voice";
+    if (url.substr(0, 8) != "https://" || url.size() <= 8 + path.size() ||
+        url.substr(url.size() - path.size()) != path ||
         std::strlen(CONFIG_NOMI_WIFI_DEVICE_TOKEN) < 24 ||
         !CONFIG_NOMI_WIFI_SSID[0] ||
         sizeof(CONFIG_NOMI_WIFI_SSID) > 32 || sizeof(CONFIG_NOMI_WIFI_PASSWORD) > 64) {

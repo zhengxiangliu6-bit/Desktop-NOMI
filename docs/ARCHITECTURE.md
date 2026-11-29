@@ -1,3 +1,5 @@
+> H4 流式语音由 ESP32 板载麦克风经 WSS 将 PCM 帧送至 Windows，由既有 Sherpa 流式模型打印中文；设备仅接收会话与表情消息。见 [部署文档](WIFI_VOICE.md)。
+
 > 0.6.4去除MN7库拥有的词表重复alloc/free，分别验证未修改默认词表与定制词表。模型失败只关闭语音动作，保留独立raw/AFE诊断、红色状态，不能当识别成功。6000ms模型窗口不改变20秒会话；输入/指令/私有音频不变。详见[本次诊断](LOCAL_VOICE_TRACE.md)。
 
 > 0.6.3以consume_afe(cache→data)恢复VAD截断开头；模型创建后先用固定公开PCM/静音在设备自检，恢复词表后才开麦。可选AudioTrace在采音/fetch各自所有权内装配独立帧，有限USB等待、断线只关追踪；电脑monitor没有ASR。未把新增测试或编译当实体识别成功。

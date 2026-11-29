@@ -1,3 +1,9 @@
+# H4 Wi-Fi 实时中文转录
+
+分支 `feat/h4-wifi-streaming-asr` 更新 ESP32 Wi-Fi 采音、Windows 网关和部署文档。BOOT 开启 WSS 会话，再按停止。每 20 毫秒发送板载 MIC1 的 PCM，Windows 用 USB 版相同的 Sherpa Zipformer 中文模型打印临时与最终结果。原 HTTP 网关保留供旧固件使用。最终指令仍可结束采音、切换表情并播放私有固定回复。设备组件 esp_websocket_client 1.5.0 已锁定。
+
+验证：ESP-IDF 5.5.4 用虚构配置构建，通过 Wi-Fi 镜像校验，应用镜像 0x154790 字节。后端 73 项测试和固件 Python 工具 11 项测试通过。本机启动实际 Uvicorn 和锁定模型，经 WebSocket 分帧送入公开参考 PCM，停止前看到「打开空调」临时及最终结果。Windows、Cloudflare、板载麦克风、按键停止和无 USB 联调待实测。烧录、验收及恢复步骤见 [Wi-Fi 实时中文转录](WIFI_VOICE.md)。
+
 # 免费 Wi-Fi 语音识别
 
 本地网关启动器复用 Windows Sherpa 环境和锁定模型，按请求创建独立识别流。TLS 和设备令牌继续沿用，详见 WIFI_VOICE。

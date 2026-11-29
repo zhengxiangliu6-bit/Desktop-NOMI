@@ -63,9 +63,11 @@ def validate(build, profile):
     if not nm:
         raise ValueError("Xtensa nm is required to audit the linked ELF")
     symbols = subprocess.check_output([nm, "--defined-only", str(build / "desktop_nomi_h2.elf")], text=True)
-    for forbidden in ("esp_wifi_init", "esp_http_client_init", "esp_tls_conn_new", "esp_tts_create"):
+    for forbidden in ("esp_wifi_init", "esp_http_client_init", "esp_websocket_client_init", "esp_tls_conn_new", "esp_tts_create"):
         if forbidden in symbols and (profile != "wifi" or forbidden == "esp_tts_create"):
             raise ValueError(f"Out-of-scope runtime linked: {forbidden}")
+    if profile == "wifi" and "esp_websocket_client_send_bin" not in symbols:
+        raise ValueError("Wi-Fi streaming client missing")
     if profile != "commands" and "esp_mn_handle_from_name" in symbols:
         raise ValueError("Command recognizer linked into diagnostic-only profile")
     if profile == "commands" and "esp_mn_handle_from_name" not in symbols:
