@@ -71,11 +71,14 @@ def test_websocket_prints_partial_before_stop(monkeypatch, capsys):
 
     class Stream:
         def feed(self, pcm):
-            assert pcm == bytes(640)
-            return [("临时", "你好，小米同学")]
+            return {
+                0: [("最终", "未唤醒的话")],
+                1: [("最终", "小米同学")],
+                2: [("临时", "你好世界")],
+            }[pcm[0]]
 
         def finish(self):
-            return [("最终", "你好，小米同学")]
+            return [("最终", "你好世界")]
 
     monkeypatch.setattr(app.state, "open_local_stream", Stream, raising=False)
     client = TestClient(app)
@@ -84,19 +87,24 @@ def test_websocket_prints_partial_before_stop(monkeypatch, capsys):
     ) as socket:
         assert socket.receive_text() == "ready"
         socket.send_bytes(bytes(640))
-        # A malformed next frame is processed only after the previous chunk is decoded.
+        socket.send_bytes(bytes([1]) * 640)
+        assert socket.receive_text() == "wake"
+        assert "未唤醒的话" not in capsys.readouterr().out
+        socket.send_bytes(bytes([2]) * 640)
         socket.send_bytes(b"x")
         assert socket.receive()["code"] == 1003
-        assert "[临时] 你好，小米同学" in capsys.readouterr().out
+        assert "[临时] 你好世界" in capsys.readouterr().out
 
     with client.websocket_connect(
         "/device/voice/stream", headers={"Authorization": f"Bearer {token}"}
     ) as socket:
         assert socket.receive_text() == "ready"
-        socket.send_bytes(bytes(640))
+        socket.send_bytes(bytes([1]) * 640)
+        assert socket.receive_text() == "wake"
+        socket.send_bytes(bytes([2]) * 640)
         socket.send_text("stop")
         assert socket.receive_text() == "done"
-        assert "[最终] 你好，小米同学" in capsys.readouterr().out
+        assert "[最终] 你好世界" in capsys.readouterr().out
 
 
 def test_websocket_requires_token_and_only_final_triggers_action(monkeypatch, capsys):
@@ -121,7 +129,28 @@ def test_websocket_requires_token_and_only_final_triggers_action(monkeypatch, ca
         assert socket.receive_text() == "ready"
         socket.send_bytes(bytes(640))
         socket.send_bytes(b"\x01" * 640)
+        assert socket.receive_text() == "wake"
         assert socket.receive_text() == "face:happy"
     assert capsys.readouterr().out.splitlines() == [
-        "[临时] 小米同学开心一点", "[最终] 小米同学开心一点"
+        "[唤醒] 小米同学", "[最终] 小米同学开心一点"
     ]
+
+
+def test_websocket_returns_to_standby_after_inactivity(monkeypatch):
+    token = "test-device-token-at-least-24"
+    monkeypatch.setenv("NOMI_DEVICE_TOKEN", token)
+    monkeypatch.setattr("app.voice_gateway.LISTEN_SECONDS", 0)
+
+    class Stream:
+        def feed(self, pcm):
+            return [("最终", "小米同学")] if any(pcm) else []
+
+    monkeypatch.setattr(app.state, "open_local_stream", Stream, raising=False)
+    with TestClient(app).websocket_connect(
+        "/device/voice/stream", headers={"Authorization": f"Bearer {token}"}
+    ) as socket:
+        assert socket.receive_text() == "ready"
+        socket.send_bytes(b"\x01" * 640)
+        assert socket.receive_text() == "wake"
+        socket.send_bytes(bytes(640))
+        assert socket.receive_text() == "idle"

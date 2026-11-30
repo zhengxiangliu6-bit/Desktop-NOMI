@@ -1,3 +1,9 @@
+# H4 小米同学免按键唤醒
+
+板子连上网关后保持待机，Windows 在最终识别结果匹配「小米同学」开头时发送 `wake`。固件保持聆听表情，网关打印后续临时与最终中文。约 20 秒没有新文字发送 `idle`。待机音频仍经 Cloudflare 传到 Windows 用于识别唤醒。Windows 端和固件需一起升级。修改涉及网关、WebSocket 测试、Wi-Fi 固件与界面，以及 [配置与烧录](WIFI_VOICE.md)。
+
+验证：ESP-IDF 5.5.4 Wi-Fi 固件构建与镜像校验通过，后端 74 项测试通过，含待机过滤、唤醒、转录和超时。实际发音、Cloudflare 联调及板子表情待实测。
+
 # H4 Wi-Fi 自动转录
 
 Wi-Fi profile 上电联网和同步时间后自动采音并连接 WSS，不再依赖 BOOT。每次会话结束或断线后自动重连。固定语音回复期间暂时关闭采音，随后恢复。关闭板子或 Windows 服务即可结束演示。Windows 网关和协议沿用上一版。固件及文档分别更新 `firmware/main/voice/wifi_voice.cpp`、`firmware/main/Kconfig.projbuild` 与 [Wi-Fi 使用说明](WIFI_VOICE.md)。

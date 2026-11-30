@@ -28,6 +28,7 @@ constexpr size_t frame_samples = 320; // 20 ms at 16 kHz
 constexpr auto tag = "wifi_voice";
 std::atomic<const char *> pending{nullptr};
 std::atomic<bool> online{false};
+std::atomic<bool> listening{false};
 std::atomic<bool> clock_started{false};
 struct StreamState {
     std::atomic<bool> ready{false};
@@ -52,6 +53,11 @@ void websocket_event(void *context, esp_event_base_t, int32_t event, void *data)
     char message[32]{};
     std::memcpy(message, frame.data_ptr, frame.data_len);
     if (!std::strcmp(message, "ready")) state.ready = true;
+    if (!std::strcmp(message, "wake")) {
+        listening = true;
+        ESP_LOGI(tag, "WAKE_WORD_DETECTED source=wifi_asr");
+    }
+    if (!std::strcmp(message, "idle")) listening = false;
     if (!std::strcmp(message, "done")) state.finished = true;
     if (std::strncmp(message, "face:", 5)) return;
     for (const auto &design : face_designs) {
@@ -102,8 +108,7 @@ const char *stream_audio(AudioInput &audio) {
         vTaskDelay(pdMS_TO_TICKS(30));
 
     if (state.ready && !state.disconnected && audio.open() == ESP_OK) {
-        pending = "listening";
-        ESP_LOGI(tag, "STREAM_READY; automatic transcription active");
+        ESP_LOGI(tag, "STREAM_READY; waiting for wake phrase");
         bool audio_ok = true;
         int16_t stereo[frame_samples * 2];
         int16_t mono[frame_samples];
@@ -140,6 +145,7 @@ const char *stream_audio(AudioInput &audio) {
     }
     esp_websocket_client_stop(client);
     esp_websocket_client_destroy(client);
+    listening = false;
     return state.action.load();
 }
 void task(void *) {
@@ -197,6 +203,7 @@ void wifi_voice_start() {
     if (xTaskCreate(task, "wifi_voice", 8192, nullptr, 4, nullptr) != pdPASS)
         ESP_LOGE(tag, "Cannot start voice task");
 }
+bool wifi_voice_listening() { return listening.load(); }
 const char *wifi_voice_poll() { return pending.exchange(nullptr); }
 }
 #endif

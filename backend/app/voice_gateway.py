@@ -19,11 +19,13 @@ COMMANDS = {
     "单眼眨眼": "wink", "喜欢表情": "love", "疑惑一下": "confused",
 }
 MAX_BYTES = 16000 * 2 * 4
+LISTEN_SECONDS = 20
+WAKE_PREFIXES = ("你好小米同学", "小米同学")
 
 
 def action_for(transcript: str) -> str | None:
     words = re.sub(r"[\s，。！？,.!?、]+", "", transcript)
-    for prefix in ("你好小米同学", "小米同学"):
+    for prefix in WAKE_PREFIXES:
         if words.startswith(prefix):
             words = words[len(prefix):]
             break
@@ -90,8 +92,26 @@ async def voice_stream(socket: WebSocket):
         return
     socket.app.state.stream_active = True
 
+    clock = asyncio.get_running_loop().time
+    listening_until = 0.0
+
     async def publish(events):
+        nonlocal listening_until
+        now = clock()
+        if listening_until and now >= listening_until:
+            listening_until = 0.0
+            await socket.send_text("idle")
+            print("[待机] 请说「小米同学」", flush=True)
         for kind, transcript in events:
+            if kind not in ("临时", "最终") or not transcript:
+                continue
+            words = re.sub(r"[\s，。！？,.!?、]+", "", transcript)
+            if not listening_until:
+                if kind != "最终" or not words.startswith(WAKE_PREFIXES):
+                    continue
+                await socket.send_text("wake")
+                print("[唤醒] 小米同学", flush=True)
+            listening_until = now + LISTEN_SECONDS
             # Keep console output local and prevent control characters in transcripts.
             print(f"[{kind}] " + "".join(c for c in transcript if c.isprintable()), flush=True)
             action = action_for(transcript) if kind == "最终" else None

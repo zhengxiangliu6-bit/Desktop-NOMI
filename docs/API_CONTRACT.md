@@ -1,4 +1,4 @@
-> H4 设备流 `/device/voice/stream` 使用 WSS 与 Bearer 设备令牌。服务先发 `ready`；设备发送 640 字节 PCM16LE/16 kHz/单声道帧，结束时发送 `stop`。服务在 Windows 控制台打印临时/最终中文，并以 `done` 或 `face:<command>` 结束会话。单会话最多 120 秒 PCM；旧 HTTP POST 接口仍可使用。
+> H4 设备流 `/device/voice/stream` 使用 WSS 与 Bearer 设备令牌。服务先发 `ready`；设备发送 640 字节 PCM16LE/16 kHz/单声道帧，结束时发送 `stop`。服务识别唤醒词后发 `wake`，超时发 `idle`。仅聆听阶段在 Windows 控制台打印临时/最终中文，并以 `done` 或 `face:<command>` 结束会话。单会话最多 120 秒 PCM；旧 HTTP POST 接口仍可使用。
 
 > 0.6.4去除MN7库拥有的词表重复alloc/free，分别验证未修改默认词表与定制词表。模型失败只关闭语音动作，保留独立raw/AFE诊断、红色状态，不能当识别成功。6000ms模型窗口不改变20秒会话；输入/指令/私有音频不变。详见[本次诊断](LOCAL_VOICE_TRACE.md)。
 

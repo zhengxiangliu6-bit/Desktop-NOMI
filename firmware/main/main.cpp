@@ -288,6 +288,10 @@ extern "C" void app_main()
 #if CONFIG_NOMI_VOICE_COMMANDS || CONFIG_NOMI_USB_ASR
             update_voice_indicator(now, demo);
 #endif
+#if CONFIG_NOMI_WIFI_VOICE
+            if (!demo && nomi::wifi_voice_listening())
+                model.set_phase(nomi::Phase::Listening, now, 100);
+#endif
             auto frame = model.update(now);
             view.render(frame, model.phase());
             frame_at = now + 20;
