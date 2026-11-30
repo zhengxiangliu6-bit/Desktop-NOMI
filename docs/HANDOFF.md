@@ -1,3 +1,9 @@
+# H4 Wi-Fi 自动转录
+
+Wi-Fi profile 上电联网和同步时间后自动采音并连接 WSS，不再依赖 BOOT。每次会话结束或断线后自动重连。固定语音回复期间暂时关闭采音，随后恢复。关闭板子或 Windows 服务即可结束演示。Windows 网关和协议沿用上一版。固件及文档分别更新 `firmware/main/voice/wifi_voice.cpp`、`firmware/main/Kconfig.projbuild` 与 [Wi-Fi 使用说明](WIFI_VOICE.md)。
+
+验证：ESP-IDF 5.5.4 的 Wi-Fi 固件通过构建与镜像校验。实体板自动启动、断线恢复和回复后恢复待验证。
+
 # H4 Wi-Fi 实时中文转录
 
 分支 `feat/h4-wifi-streaming-asr` 更新 ESP32 Wi-Fi 采音、Windows 网关和部署文档。BOOT 开启 WSS 会话，再按停止。每 20 毫秒发送板载 MIC1 的 PCM，Windows 用 USB 版相同的 Sherpa Zipformer 中文模型打印临时与最终结果。原 HTTP 网关保留供旧固件使用。最终指令仍可结束采音、切换表情并播放私有固定回复。设备组件 esp_websocket_client 1.5.0 已锁定。

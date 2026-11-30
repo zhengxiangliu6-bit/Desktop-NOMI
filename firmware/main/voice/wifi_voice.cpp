@@ -4,7 +4,6 @@
 #include "audio_input.h"
 #include "fixed_reply_player.h"
 #include "face_catalog.h"
-#include "driver/gpio.h"
 #include "esp_crt_bundle.h"
 #include "esp_event.h"
 #include "esp_websocket_client.h"
@@ -25,7 +24,6 @@ extern const uint8_t okay_start[] asm("_binary_okay_pcm_start");
 extern const uint8_t okay_end[] asm("_binary_okay_pcm_end");
 namespace nomi {
 namespace {
-constexpr auto button = GPIO_NUM_0;
 constexpr size_t frame_samples = 320; // 20 ms at 16 kHz
 constexpr auto tag = "wifi_voice";
 std::atomic<const char *> pending{nullptr};
@@ -105,17 +103,13 @@ const char *stream_audio(AudioInput &audio) {
 
     if (state.ready && !state.disconnected && audio.open() == ESP_OK) {
         pending = "listening";
-        ESP_LOGI(tag, "STREAM_READY; speak now, press BOOT again to stop");
-        bool released = false;
-        bool manual_stop = false;
+        ESP_LOGI(tag, "STREAM_READY; automatic transcription active");
         bool audio_ok = true;
         int16_t stereo[frame_samples * 2];
         int16_t mono[frame_samples];
         size_t offset = 0;
         size_t sent = 0;
         while (!state.finished && !state.disconnected && sent < 120 * 50) {
-            if (gpio_get_level(button)) released = true;
-            else if (released) { manual_stop = true; break; }
             size_t got = 0;
             const auto capacity = (frame_samples - offset) * 4;
             if (audio.read(stereo, capacity, &got) != ESP_OK || !got ||
@@ -137,7 +131,6 @@ const char *stream_audio(AudioInput &audio) {
         }
         audio.close();
         if (audio_ok && !state.finished && !state.disconnected) {
-            if (manual_stop) esp_websocket_client_send_text(client, "stop", 4, pdMS_TO_TICKS(300));
             for (unsigned i = 0; i < 100 && !state.finished && !state.disconnected; ++i)
                 vTaskDelay(pdMS_TO_TICKS(30));
         }
@@ -152,22 +145,11 @@ const char *stream_audio(AudioInput &audio) {
 void task(void *) {
     AudioInput audio;
     FixedReplyPlayer player;
-    bool armed = false;
+    ESP_LOGI(tag, "Automatic transcription enabled; waiting for Wi-Fi and clock");
     while (true) {
-        const bool pressed = gpio_get_level(button) == 0;
-        if (!pressed) armed = true;
-        if (!pressed || !armed) {
-            if (!online) {
-                esp_wifi_connect();
-                vTaskDelay(pdMS_TO_TICKS(1000));
-            } else vTaskDelay(pdMS_TO_TICKS(30));
-            continue;
-        }
-        armed = false;
-        vTaskDelay(pdMS_TO_TICKS(40));
-        if (gpio_get_level(button) != 0) continue;
         if (!online || std::time(nullptr) < 1704067200) {
-            ESP_LOGW(tag, "Wi-Fi or clock not ready");
+            if (!online) esp_wifi_connect();
+            vTaskDelay(pdMS_TO_TICKS(1000));
             continue;
         }
         const auto *action = stream_audio(audio);
@@ -184,6 +166,8 @@ void task(void *) {
             }
             audio.close();
         }
+        // Let the gateway release this session before reconnecting. Also bound retry load.
+        vTaskDelay(pdMS_TO_TICKS(1500));
     }
 }
 }
@@ -198,11 +182,7 @@ void wifi_voice_start() {
         ESP_LOGE(tag, "Configure Wi-Fi SSID, HTTPS gateway and device token in menuconfig");
         return;
     }
-    gpio_config_t input{};
-    input.pin_bit_mask = 1ULL << button;
-    input.mode = GPIO_MODE_INPUT;
-    input.pull_up_en = GPIO_PULLUP_ENABLE;
-    if (gpio_config(&input) != ESP_OK || nvs_flash_init() != ESP_OK ||
+    if (nvs_flash_init() != ESP_OK ||
         esp_netif_init() != ESP_OK || esp_event_loop_create_default() != ESP_OK ||
         !esp_netif_create_default_wifi_sta()) return;
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
