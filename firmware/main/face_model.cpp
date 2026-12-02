@@ -24,7 +24,8 @@ void FaceModel::set_phase(Phase p, uint64_t now, uint32_t ttl)
 void FaceModel::reset(uint64_t now)
 {
     emotion_ = Emotion::Neutral; phase_ = Phase::Idle;
-    emotion_until_ = phase_until_ = 0;
+    emotion_until_ = phase_until_ = extra_until_ = 0;
+    extra_view_ = View::Idle;
     blinking_ = false;
     next_blink_ = now + 2500 + next_random() % 3500;
 }
@@ -52,7 +53,7 @@ bool FaceModel::command(std::string_view text, uint64_t now)
         case View::Thinking: set_phase(Phase::Thinking,now); break;
         case View::Listening: set_phase(Phase::Listening,now); break;
         case View::Speaking: set_phase(Phase::Speaking,now); break;
-        default: break;
+        default: extra_view_ = d.view; extra_until_ = now + 5000; break;
         }
         return true;
     }
@@ -67,6 +68,7 @@ Frame FaceModel::update(uint64_t now)
     if (phase_ == Phase::Thinking) next = View::Thinking;
     else if (phase_ == Phase::Listening) next = View::Listening;
     else if (phase_ == Phase::Speaking) next = View::Speaking;
+    else if (now < extra_until_) next = extra_view_;
     else if (emotion_ == Emotion::Happy) next = View::Happy;
     else if (emotion_ == Emotion::Sad) next = View::Sad;
     else if (emotion_ == Emotion::Curious) next = View::Curious;

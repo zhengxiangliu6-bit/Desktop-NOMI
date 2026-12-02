@@ -40,9 +40,13 @@ int main()
         view.render(frame, model.phase());
         lv_obj_invalidate(lv_screen_active()); lv_refr_now(d);
         unsigned ink = 0;
+        auto silhouette = pixels;
         for (int y = 0; y < 360; ++y) for (int x = 0; x < 360; ++x) {
             const uint8_t *p = pixels.data() + (y * 360 + x) * 3;
-            bool background = p[0] == 0xd4 && p[1] == 0xf0 && p[2] == 0xff;
+            const bool background = p[0] == (design.background & 0xff) &&
+                p[1] == ((design.background >> 8) & 0xff) && p[2] == (design.background >> 16);
+            const auto pixel = (y * 360 + x) * 3;
+            std::memset(silhouette.data() + pixel, background ? 0 : 255, 3);
             if (!background) {
                 ++ink;
                 check((x-180)*(x-180)+(y-180)*(y-180) <= 160*160, "face exceeds 160px safe radius");
@@ -51,10 +55,10 @@ int main()
         check(ink > 500, "empty face");
         for(const auto &prior:rendered) {
             unsigned different=0;
-            for(size_t i=0;i<pixels.size();i+=3) if(std::memcmp(pixels.data()+i,prior.data()+i,3))++different;
+            for(size_t i=0;i<pixels.size();i+=3) if(std::memcmp(silhouette.data()+i,prior.data()+i,3))++different;
             check(different>500,"two expressions differ by <=500 rendered pixels");
         }
-        rendered.push_back(pixels);
+        rendered.push_back(silhouette);
         char path[64]; std::snprintf(path, sizeof(path), "%s.ppm", name);
         auto *out = std::fopen(path, "wb"); check(out, "cannot save render");
         std::fprintf(out, "P6\n360 360\n255\n");

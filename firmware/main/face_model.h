@@ -5,7 +5,9 @@
 namespace nomi {
 enum class Emotion { Neutral, Happy, Sad, Curious, Angry, Surprised, Sleepy, Wink, Love, Confused };
 enum class Phase { Idle, Thinking, Listening, Speaking };
-enum class View { Idle, Blink, Happy, Sad, Curious, Thinking, Listening, Speaking, Angry, Surprised, Sleepy, Wink, Love, Confused };
+enum class View { Idle, Blink, Happy, Sad, Curious, Thinking, Listening, Speaking, Angry, Surprised, Sleepy, Wink, Love, Confused,
+                   Excited, Proud, Shy, Scared, Shocked, Bored, Annoyed, Dizzy,
+                   Crying, Pout, Smirk, Doubt, Focus, Relaxed, Giggle, Yawn };
 struct Pose {
     float left_height = 64, right_height = 64;
     float gaze_x = 0, gaze_y = 0, mouth_curve = 5, mouth_open = 0;
@@ -38,7 +40,8 @@ private:
     uint64_t emotion_until_ = 0, phase_until_ = 0, next_blink_ = 0, blink_started_ = 0;
     bool blinking_ = false;
     uint32_t random_;
-    View view_ = View::Idle;
+    View view_ = View::Idle, extra_view_ = View::Idle;
+    uint64_t extra_until_ = 0;
     Pose current_, from_, target_;
     uint64_t transition_ = 0;
 };

@@ -1,3 +1,9 @@
+# H5 30 个表情与 AI 终端回复
+
+分支 `feat/h5-expression-ai` 将共享表情目录扩至 30 组并同步 ESP32、USB 工具和网页图库。局域网明确指令直接执行，Windows 语音网关的 `--ai` 将唤醒后的普通最终文字交给现有 OpenAI 兼容适配器，打印单轮回复。模型表情经过目录校验，由 `show:` 消息静音显示。未配置 TTS 或对话记忆。恢复时可去掉 `--ai`，或切回 `feat/h4-wifi-streaming-asr` 重新构建。见 [升级与本机验收](WIFI_VOICE.md)。
+
+验证：ESP-IDF 5.5.4 Wi-Fi 固件构建并通过镜像校验；CMake/CTest 11 项通过，含 30 个 LVGL 渲染的安全边界和前景差异；后端 pytest 79 项、前端 Vitest 70 项、USB unittest 22 项通过，Vite 构建与表情生成校验通过。外部 API 用替身测试，真实 API 和设备显示待实测。
+
 # H4 局域网语音指令
 
 Windows 启动器新增 --commands。现有板子支持三种控制消息，无需重刷。实时转录始终显示；唤醒后 20 秒内的最终结果才能触发动作。74 项后端测试通过，实际唤醒、表情和扬声器待实测。见 [使用说明](WIFI_VOICE.md)。

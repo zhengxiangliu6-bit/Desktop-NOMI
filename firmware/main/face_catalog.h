@@ -4,22 +4,38 @@
 namespace nomi {
 enum class EyeKind { Normal, Smile, Heart };
 enum class Decoration { None, Tears, Dots, Ring, Anger, Exclaim, Sleep, Question };
-struct FaceDesign { View view; const char *command; const char *label; Pose pose; EyeKind eyes; Decoration decor; bool zigzag; };
+struct FaceDesign { View view; const char *command; const char *label; Pose pose; EyeKind eyes; Decoration decor; bool zigzag; uint32_t background; };
 inline constexpr FaceDesign face_designs[] = {
-    {View::Idle, "idle", "待机", {64, 64, 0, 0, 5, 0, 38, 38, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false},
-    {View::Blink, "blink", "眨眼", {64, 64, 0, 0, 5, 0, 38, 38, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false},
-    {View::Happy, "happy", "开心", {18, 18, 0, 0, 26, 0, 58, 58, 0, 0, 0, 0}, EyeKind::Smile, Decoration::None, false},
-    {View::Sad, "sad", "难过", {34, 34, 0, 14, -24, 0, 44, 44, -22, 22, 0, 1}, EyeKind::Normal, Decoration::Tears, false},
-    {View::Curious, "curious", "好奇", {86, 28, 14, 0, 2, 0, 44, 44, -10, 8, 0, 1}, EyeKind::Normal, Decoration::None, false},
-    {View::Thinking, "thinking", "思考", {42, 42, -18, -18, 0, 0, 34, 34, 0, 0, 0, 0}, EyeKind::Normal, Decoration::Dots, false},
-    {View::Listening, "listening", "聆听", {80, 80, 0, 0, 2, 0, 48, 48, 0, 0, 0, 0}, EyeKind::Normal, Decoration::Ring, false},
-    {View::Speaking, "speaking", "说话", {54, 54, 0, 0, 5, 38, 38, 38, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false},
-    {View::Angry, "angry", "生气", {24, 24, 0, 4, -6, 0, 54, 54, 28, -28, 0, 1}, EyeKind::Normal, Decoration::Anger, false},
-    {View::Surprised, "surprised", "惊讶", {82, 82, 0, 0, 5, 58, 62, 62, 0, 0, -15, 1}, EyeKind::Normal, Decoration::Exclaim, false},
-    {View::Sleepy, "sleepy", "困倦", {12, 12, 0, 14, 0, 10, 62, 62, 0, 0, 0, 0}, EyeKind::Normal, Decoration::Sleep, false},
-    {View::Wink, "wink", "单眼眨眼", {70, 4, 0, 0, 24, 0, 42, 60, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false},
-    {View::Love, "love", "喜欢", {48, 48, 0, 0, 24, 0, 48, 48, 0, 0, 0, 0}, EyeKind::Heart, Decoration::None, false},
-    {View::Confused, "confused", "疑惑", {24, 78, -10, 0, 0, 0, 52, 32, 0, -20, 0, 1}, EyeKind::Normal, Decoration::Question, true},
+    {View::Idle, "idle", "待机", {64, 64, 0, 0, 5, 0, 38, 38, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false, 0xfff0d4},
+    {View::Blink, "blink", "眨眼", {64, 64, 0, 0, 5, 0, 38, 38, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false, 0xfff0d4},
+    {View::Happy, "happy", "开心", {18, 18, 0, 0, 26, 0, 58, 58, 0, 0, 0, 0}, EyeKind::Smile, Decoration::None, false, 0xfff0d4},
+    {View::Sad, "sad", "难过", {34, 34, 0, 14, -24, 0, 44, 44, -22, 22, 0, 1}, EyeKind::Normal, Decoration::Tears, false, 0xfff0d4},
+    {View::Curious, "curious", "好奇", {86, 28, 14, 0, 2, 0, 44, 44, -10, 8, 0, 1}, EyeKind::Normal, Decoration::None, false, 0xfff0d4},
+    {View::Thinking, "thinking", "思考", {42, 42, -18, -18, 0, 0, 34, 34, 0, 0, 0, 0}, EyeKind::Normal, Decoration::Dots, false, 0xfff0d4},
+    {View::Listening, "listening", "聆听", {80, 80, 0, 0, 2, 0, 48, 48, 0, 0, 0, 0}, EyeKind::Normal, Decoration::Ring, false, 0xfff0d4},
+    {View::Speaking, "speaking", "说话", {54, 54, 0, 0, 5, 38, 38, 38, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false, 0xfff0d4},
+    {View::Angry, "angry", "生气", {24, 24, 0, 4, -6, 0, 54, 54, 28, -28, 0, 1}, EyeKind::Normal, Decoration::Anger, false, 0xfff0d4},
+    {View::Surprised, "surprised", "惊讶", {82, 82, 0, 0, 5, 58, 62, 62, 0, 0, -15, 1}, EyeKind::Normal, Decoration::Exclaim, false, 0xfff0d4},
+    {View::Sleepy, "sleepy", "困倦", {12, 12, 0, 14, 0, 10, 62, 62, 0, 0, 0, 0}, EyeKind::Normal, Decoration::Sleep, false, 0xfff0d4},
+    {View::Wink, "wink", "单眼眨眼", {70, 4, 0, 0, 24, 0, 42, 60, 0, 0, 0, 0}, EyeKind::Normal, Decoration::None, false, 0xfff0d4},
+    {View::Love, "love", "喜欢", {48, 48, 0, 0, 24, 0, 48, 48, 0, 0, 0, 0}, EyeKind::Heart, Decoration::None, false, 0xfff0d4},
+    {View::Confused, "confused", "疑惑", {24, 78, -10, 0, 0, 0, 52, 32, 0, -20, 0, 1}, EyeKind::Normal, Decoration::Question, true, 0xfff0d4},
+    {View::Excited, "excited", "兴奋", {18, 18, 0, -20, 0, 57, 62, 62, -16, 16, -7, 1}, EyeKind::Smile, Decoration::Exclaim, false, 0xffe0ab},
+    {View::Proud, "proud", "得意", {13, 21, 12, -6, 20, 0, 54, 44, -19, -4, 4, 0.85}, EyeKind::Normal, Decoration::None, false, 0xf4dfad},
+    {View::Shy, "shy", "害羞", {43, 31, -16, 22, 12, 0, 27, 21, 6, -6, 29, 0.5}, EyeKind::Normal, Decoration::None, false, 0xfbd9e8},
+    {View::Scared, "scared", "害怕", {88, 78, -7, -10, 0, 27, 29, 26, 26, -26, -10, 1}, EyeKind::Normal, Decoration::Exclaim, false, 0xdee5fd},
+    {View::Shocked, "shocked", "震惊", {91, 91, 0, -16, 0, 62, 62, 62, 0, 0, -4, 1}, EyeKind::Normal, Decoration::Exclaim, false, 0xffe9bd},
+    {View::Bored, "bored", "无聊", {12, 12, 0, 12, 0, 0, 63, 63, 0, 0, 29, 0.65}, EyeKind::Normal, Decoration::Dots, false, 0xe6e2dc},
+    {View::Annoyed, "annoyed", "不耐烦", {11, 23, 16, -20, -11, 0, 45, 59, 22, -18, 2, 0.9}, EyeKind::Normal, Decoration::Anger, false, 0xf9daca},
+    {View::Dizzy, "dizzy", "晕眩", {72, 23, 10, -10, 0, 0, 51, 19, -18, 23, 8, 0.7}, EyeKind::Normal, Decoration::Question, true, 0xe3dcff},
+    {View::Crying, "crying", "大哭", {12, 12, 0, 17, 0, 49, 56, 56, 24, -24, 9, 0.8}, EyeKind::Normal, Decoration::Tears, false, 0xd7ebff},
+    {View::Pout, "pout", "委屈", {61, 61, 0, -10, -24, 0, 49, 49, 20, -20, 4, 0.9}, EyeKind::Normal, Decoration::None, false, 0xe5e6ff},
+    {View::Smirk, "smirk", "坏笑", {17, 52, 13, 1, 25, 0, 56, 29, -23, 9, 10, 0.9}, EyeKind::Normal, Decoration::None, false, 0xeed8f5},
+    {View::Doubt, "doubt", "怀疑", {67, 9, -16, -4, -3, 0, 44, 57, 4, -26, 12, 1}, EyeKind::Normal, Decoration::Question, false, 0xeee5d4},
+    {View::Focus, "focus", "专注", {40, 40, 0, -4, 0, 0, 20, 20, 23, -23, 8, 1}, EyeKind::Normal, Decoration::None, false, 0xd8efdf},
+    {View::Relaxed, "relaxed", "放松", {12, 12, 0, 20, 7, 0, 42, 42, 0, 0, 0, 0}, EyeKind::Smile, Decoration::None, false, 0xdaefd9},
+    {View::Giggle, "giggle", "偷笑", {15, 20, -17, 5, 0, 17, 34, 61, 0, 0, 0, 0}, EyeKind::Smile, Decoration::None, false, 0xffdcdf},
+    {View::Yawn, "yawn", "哈欠", {7, 8, 0, 1, 0, 57, 57, 54, 0, 0, 0, 0}, EyeKind::Normal, Decoration::Sleep, false, 0xe4dcf8},
 };
 inline const FaceDesign &face_design(View view) {
     for (const auto &d:face_designs) if (d.view==view) return d;

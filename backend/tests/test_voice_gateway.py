@@ -113,6 +113,11 @@ def test_websocket_commands_require_wake_and_final_result(monkeypatch, capsys):
     monkeypatch.setenv("NOMI_DEVICE_TOKEN", token)
     monkeypatch.setattr(app.state, "stream_commands", True, raising=False)
 
+    async def unexpected_ai(text):
+        pytest.fail(f"Direct command should never call AI: {text}")
+
+    monkeypatch.setattr(app.state, "voice_ai", unexpected_ai, raising=False)
+
     class Stream:
         def feed(self, pcm):
             return {
@@ -137,3 +142,46 @@ def test_websocket_commands_require_wake_and_final_result(monkeypatch, capsys):
         "[最终] 开心一点", "[临时] 小米同学", "[最终] 小米同学",
         "[临时] 难过一点", "[最终] 开心一点",
     ]
+
+
+def test_voice_ai_runs_only_for_awake_conversation(monkeypatch, capsys):
+    token = "test-device-token-at-least-24"
+    monkeypatch.setenv("NOMI_DEVICE_TOKEN", token)
+    monkeypatch.setattr(app.state, "stream_commands", True, raising=False)
+    calls = []
+
+    async def answer(text):
+        calls.append(text)
+        return "辛苦了，休息一下吧。", "relaxed"
+
+    class Stream:
+        def feed(self, pcm):
+            return {
+                0: [("最终", "我今天有点累")],
+                1: [("最终", "小米同学")],
+                2: [("临时", "我今天")],
+            }.get(pcm[0], [])
+
+    monkeypatch.setattr(app.state, "open_local_stream", Stream, raising=False)
+    monkeypatch.setattr(app.state, "voice_ai", answer, raising=False)
+    with TestClient(app).websocket_connect(
+        "/device/voice/stream", headers={"Authorization": f"Bearer {token}"}
+    ) as socket:
+        assert socket.receive_text() == "ready"
+        for value in (0, 1):
+            socket.send_bytes(bytes([value]) * 640)
+        assert socket.receive_text() == "wake"
+        for value in (2, 0, 3, 3):
+            socket.send_bytes(bytes([value]) * 640)
+        assert socket.receive_text() == "show:relaxed"
+    assert calls == ["我今天有点累"]
+    assert "[AI 回复] 辛苦了，休息一下吧。" in capsys.readouterr().out
+
+
+def test_catalog_routes_all_thirty_expressions():
+    from app.voice_gateway import EXPRESSIONS
+
+    assert len(EXPRESSIONS) == 30
+    assert len({row["command"] for row in EXPRESSIONS}) == 30
+    for row in EXPRESSIONS:
+        assert action_for(row["voices"][0]) == row["command"]

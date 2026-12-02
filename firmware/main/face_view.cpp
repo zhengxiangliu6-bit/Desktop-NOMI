@@ -21,7 +21,8 @@ void opacity(lv_obj_t *o,int value) {lv_obj_set_style_opa(o,value,0);}
 }
 void FaceView::create() {
     auto *s=lv_screen_active();lv_obj_remove_style_all(s);lv_obj_remove_flag(s,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(s,lv_color_hex(CREAM),0);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,0);
+    background_=CREAM;
+    lv_obj_set_style_bg_color(s,lv_color_hex(background_),0);lv_obj_set_style_bg_opa(s,LV_OPA_COVER,0);
     ring_=rounded(s,288,288,CREAM);lv_obj_set_style_bg_opa(ring_,LV_OPA_TRANSP,0);
     lv_obj_set_style_border_color(ring_,lv_color_hex(ACCENT),0);lv_obj_set_style_border_width(ring_,4,0);lv_obj_center(ring_);
     const lv_point_precise_t heart[]={{24,43},{2,21},{2,9},{10,2},{19,2},{24,10},{29,2},{38,2},{46,9},{46,21},{24,43}};
@@ -49,6 +50,10 @@ void FaceView::create() {
 }
 void FaceView::render(const Frame &f,Phase phase) {
     const auto &p=f.pose;const auto &d=face_design(f.expression);
+    if (background_ != d.background) {
+        background_ = d.background;
+        lv_obj_set_style_bg_color(lv_screen_active(), lv_color_hex(background_), 0);
+    }
     for (int i=0;i<2;++i) {
         const int cx=(i?240:120)+int(p.gaze_x),cy=160+int(p.gaze_y);
         const int w=int(i?p.right_width:p.left_width),h=std::max(4,int(std::lround((i?p.right_height:p.left_height)*(1-f.blink))));

@@ -24,7 +24,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "none",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "blink",
@@ -50,7 +51,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "none",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "happy",
@@ -76,7 +78,8 @@ export const hardwareExpressions = [
     },
     "eyes": "smile",
     "decor": "none",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "sad",
@@ -102,7 +105,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "tears",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "curious",
@@ -127,7 +131,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "none",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "thinking",
@@ -152,7 +157,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "dots",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "listening",
@@ -177,7 +183,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "ring",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "speaking",
@@ -202,7 +209,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "none",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "angry",
@@ -228,7 +236,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "anger",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "surprised",
@@ -254,7 +263,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "exclaim",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "sleepy",
@@ -280,7 +290,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "sleep",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "wink",
@@ -306,7 +317,8 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "none",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "love",
@@ -332,7 +344,8 @@ export const hardwareExpressions = [
     },
     "eyes": "heart",
     "decor": "none",
-    "mouth": "curve"
+    "mouth": "curve",
+    "background": "fff0d4"
   },
   {
     "command": "confused",
@@ -358,7 +371,424 @@ export const hardwareExpressions = [
     },
     "eyes": "normal",
     "decor": "question",
-    "mouth": "zigzag"
+    "mouth": "zigzag",
+    "background": "fff0d4"
+  },
+  {
+    "command": "excited",
+    "label": "兴奋",
+    "voices": [
+      "兴奋一下"
+    ],
+    "description": "高高挑起的眉、宽笑眼和张大的嘴",
+    "pose": {
+      "left_height": 18,
+      "right_height": 18,
+      "gaze_x": 0,
+      "gaze_y": -20,
+      "mouth_curve": 0,
+      "mouth_open": 57,
+      "left_width": 62,
+      "right_width": 62,
+      "brow_left": -16,
+      "brow_right": 16,
+      "brow_raise": -7,
+      "brow_opa": 1
+    },
+    "eyes": "smile",
+    "decor": "exclaim",
+    "mouth": "curve",
+    "background": "ffe0ab"
+  },
+  {
+    "command": "proud",
+    "label": "得意",
+    "voices": [
+      "得意一下"
+    ],
+    "description": "半眯眼、单边高眉和扬起的笑嘴",
+    "pose": {
+      "left_height": 13,
+      "right_height": 21,
+      "gaze_x": 12,
+      "gaze_y": -6,
+      "mouth_curve": 20,
+      "mouth_open": 0,
+      "left_width": 54,
+      "right_width": 44,
+      "brow_left": -19,
+      "brow_right": -4,
+      "brow_raise": 4,
+      "brow_opa": 0.85
+    },
+    "eyes": "normal",
+    "decor": "none",
+    "mouth": "curve",
+    "background": "f4dfad"
+  },
+  {
+    "command": "shy",
+    "label": "害羞",
+    "voices": [
+      "害羞一下"
+    ],
+    "description": "斜向下看的窄眼与小弧笑",
+    "pose": {
+      "left_height": 43,
+      "right_height": 31,
+      "gaze_x": -16,
+      "gaze_y": 22,
+      "mouth_curve": 12,
+      "mouth_open": 0,
+      "left_width": 27,
+      "right_width": 21,
+      "brow_left": 6,
+      "brow_right": -6,
+      "brow_raise": 29,
+      "brow_opa": 0.5
+    },
+    "eyes": "normal",
+    "decor": "none",
+    "mouth": "curve",
+    "background": "fbd9e8"
+  },
+  {
+    "command": "scared",
+    "label": "害怕",
+    "voices": [
+      "害怕一下"
+    ],
+    "description": "睁大的竖眼、高眉和小圆嘴",
+    "pose": {
+      "left_height": 88,
+      "right_height": 78,
+      "gaze_x": -7,
+      "gaze_y": -10,
+      "mouth_curve": 0,
+      "mouth_open": 27,
+      "left_width": 29,
+      "right_width": 26,
+      "brow_left": 26,
+      "brow_right": -26,
+      "brow_raise": -10,
+      "brow_opa": 1
+    },
+    "eyes": "normal",
+    "decor": "exclaim",
+    "mouth": "curve",
+    "background": "dee5fd"
+  },
+  {
+    "command": "shocked",
+    "label": "震惊",
+    "voices": [
+      "震惊一下"
+    ],
+    "description": "大圆眼和更长的张嘴",
+    "pose": {
+      "left_height": 91,
+      "right_height": 91,
+      "gaze_x": 0,
+      "gaze_y": -16,
+      "mouth_curve": 0,
+      "mouth_open": 62,
+      "left_width": 62,
+      "right_width": 62,
+      "brow_left": 0,
+      "brow_right": 0,
+      "brow_raise": -4,
+      "brow_opa": 1
+    },
+    "eyes": "normal",
+    "decor": "exclaim",
+    "mouth": "curve",
+    "background": "ffe9bd"
+  },
+  {
+    "command": "bored",
+    "label": "无聊",
+    "voices": [
+      "无聊一下"
+    ],
+    "description": "横向半睁眼、平嘴和三点省略号",
+    "pose": {
+      "left_height": 12,
+      "right_height": 12,
+      "gaze_x": 0,
+      "gaze_y": 12,
+      "mouth_curve": 0,
+      "mouth_open": 0,
+      "left_width": 63,
+      "right_width": 63,
+      "brow_left": 0,
+      "brow_right": 0,
+      "brow_raise": 29,
+      "brow_opa": 0.65
+    },
+    "eyes": "normal",
+    "decor": "dots",
+    "mouth": "curve",
+    "background": "e6e2dc"
+  },
+  {
+    "command": "annoyed",
+    "label": "不耐烦",
+    "voices": [
+      "不耐烦一下"
+    ],
+    "description": "向上侧看的眯眼、斜眉和紧绷嘴",
+    "pose": {
+      "left_height": 11,
+      "right_height": 23,
+      "gaze_x": 16,
+      "gaze_y": -20,
+      "mouth_curve": -11,
+      "mouth_open": 0,
+      "left_width": 45,
+      "right_width": 59,
+      "brow_left": 22,
+      "brow_right": -18,
+      "brow_raise": 2,
+      "brow_opa": 0.9
+    },
+    "eyes": "normal",
+    "decor": "anger",
+    "mouth": "curve",
+    "background": "f9daca"
+  },
+  {
+    "command": "dizzy",
+    "label": "晕眩",
+    "voices": [
+      "晕一下"
+    ],
+    "description": "一大一小的偏斜眼和波折嘴",
+    "pose": {
+      "left_height": 72,
+      "right_height": 23,
+      "gaze_x": 10,
+      "gaze_y": -10,
+      "mouth_curve": 0,
+      "mouth_open": 0,
+      "left_width": 51,
+      "right_width": 19,
+      "brow_left": -18,
+      "brow_right": 23,
+      "brow_raise": 8,
+      "brow_opa": 0.7
+    },
+    "eyes": "normal",
+    "decor": "question",
+    "mouth": "zigzag",
+    "background": "e3dcff"
+  },
+  {
+    "command": "crying",
+    "label": "大哭",
+    "voices": [
+      "大哭一下"
+    ],
+    "description": "低垂双眼、落泪和张口哭",
+    "pose": {
+      "left_height": 12,
+      "right_height": 12,
+      "gaze_x": 0,
+      "gaze_y": 17,
+      "mouth_curve": 0,
+      "mouth_open": 49,
+      "left_width": 56,
+      "right_width": 56,
+      "brow_left": 24,
+      "brow_right": -24,
+      "brow_raise": 9,
+      "brow_opa": 0.8
+    },
+    "eyes": "normal",
+    "decor": "tears",
+    "mouth": "curve",
+    "background": "d7ebff"
+  },
+  {
+    "command": "pout",
+    "label": "委屈",
+    "voices": [
+      "委屈一下"
+    ],
+    "description": "上望的大眼、内高眉和明显瘪嘴",
+    "pose": {
+      "left_height": 61,
+      "right_height": 61,
+      "gaze_x": 0,
+      "gaze_y": -10,
+      "mouth_curve": -24,
+      "mouth_open": 0,
+      "left_width": 49,
+      "right_width": 49,
+      "brow_left": 20,
+      "brow_right": -20,
+      "brow_raise": 4,
+      "brow_opa": 0.9
+    },
+    "eyes": "normal",
+    "decor": "none",
+    "mouth": "curve",
+    "background": "e5e6ff"
+  },
+  {
+    "command": "smirk",
+    "label": "坏笑",
+    "voices": [
+      "坏笑一下"
+    ],
+    "description": "明显高低眼与弯起的嘴",
+    "pose": {
+      "left_height": 17,
+      "right_height": 52,
+      "gaze_x": 13,
+      "gaze_y": 1,
+      "mouth_curve": 25,
+      "mouth_open": 0,
+      "left_width": 56,
+      "right_width": 29,
+      "brow_left": -23,
+      "brow_right": 9,
+      "brow_raise": 10,
+      "brow_opa": 0.9
+    },
+    "eyes": "normal",
+    "decor": "none",
+    "mouth": "curve",
+    "background": "eed8f5"
+  },
+  {
+    "command": "doubt",
+    "label": "怀疑",
+    "voices": [
+      "怀疑一下"
+    ],
+    "description": "一只撑大、一只眯起，眉眼朝侧方",
+    "pose": {
+      "left_height": 67,
+      "right_height": 9,
+      "gaze_x": -16,
+      "gaze_y": -4,
+      "mouth_curve": -3,
+      "mouth_open": 0,
+      "left_width": 44,
+      "right_width": 57,
+      "brow_left": 4,
+      "brow_right": -26,
+      "brow_raise": 12,
+      "brow_opa": 1
+    },
+    "eyes": "normal",
+    "decor": "question",
+    "mouth": "curve",
+    "background": "eee5d4"
+  },
+  {
+    "command": "focus",
+    "label": "专注",
+    "voices": [
+      "专注一下"
+    ],
+    "description": "小而挺立的眼睛、内压双眉和平嘴",
+    "pose": {
+      "left_height": 40,
+      "right_height": 40,
+      "gaze_x": 0,
+      "gaze_y": -4,
+      "mouth_curve": 0,
+      "mouth_open": 0,
+      "left_width": 20,
+      "right_width": 20,
+      "brow_left": 23,
+      "brow_right": -23,
+      "brow_raise": 8,
+      "brow_opa": 1
+    },
+    "eyes": "normal",
+    "decor": "none",
+    "mouth": "curve",
+    "background": "d8efdf"
+  },
+  {
+    "command": "relaxed",
+    "label": "放松",
+    "voices": [
+      "放松一下"
+    ],
+    "description": "贴近脸颊的闭合弧眼与浅笑",
+    "pose": {
+      "left_height": 12,
+      "right_height": 12,
+      "gaze_x": 0,
+      "gaze_y": 20,
+      "mouth_curve": 7,
+      "mouth_open": 0,
+      "left_width": 42,
+      "right_width": 42,
+      "brow_left": 0,
+      "brow_right": 0,
+      "brow_raise": 0,
+      "brow_opa": 0
+    },
+    "eyes": "smile",
+    "decor": "none",
+    "mouth": "curve",
+    "background": "daefd9"
+  },
+  {
+    "command": "giggle",
+    "label": "偷笑",
+    "voices": [
+      "偷笑一下"
+    ],
+    "description": "高低不同的弧眼、偏头和微张嘴",
+    "pose": {
+      "left_height": 15,
+      "right_height": 20,
+      "gaze_x": -17,
+      "gaze_y": 5,
+      "mouth_curve": 0,
+      "mouth_open": 17,
+      "left_width": 34,
+      "right_width": 61,
+      "brow_left": 0,
+      "brow_right": 0,
+      "brow_raise": 0,
+      "brow_opa": 0
+    },
+    "eyes": "smile",
+    "decor": "none",
+    "mouth": "curve",
+    "background": "ffdcdf"
+  },
+  {
+    "command": "yawn",
+    "label": "哈欠",
+    "voices": [
+      "打个哈欠"
+    ],
+    "description": "几乎闭合的双眼与长椭圆哈欠嘴",
+    "pose": {
+      "left_height": 7,
+      "right_height": 8,
+      "gaze_x": 0,
+      "gaze_y": 1,
+      "mouth_curve": 0,
+      "mouth_open": 57,
+      "left_width": 57,
+      "right_width": 54,
+      "brow_left": 0,
+      "brow_right": 0,
+      "brow_raise": 0,
+      "brow_opa": 0
+    },
+    "eyes": "normal",
+    "decor": "sleep",
+    "mouth": "curve",
+    "background": "e4dcf8"
   }
 ] as const;
 export type HardwareExpression = (typeof hardwareExpressions)[number];

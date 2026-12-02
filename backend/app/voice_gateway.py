@@ -1,7 +1,10 @@
 """Dedicated device gateway. Run separately from the browser/chat application."""
 import asyncio
+from contextlib import suppress
 import hmac
 import logging
+import json
+from pathlib import Path
 import io
 import os
 import re
@@ -13,13 +16,10 @@ from starlette.concurrency import run_in_threadpool
 
 logger = logging.getLogger("uvicorn.error")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-COMMANDS = {
-    "开心一点": "happy", "难过一点": "sad", "眨一下眼": "blink",
-    "好奇一点": "curious", "思考一下": "thinking", "认真听讲": "listening",
-    "说话表情": "speaking", "回到待机": "idle", "休息一下": "idle",
-    "生气一下": "angry", "惊讶一下": "surprised", "困倦一下": "sleepy",
-    "单眼眨眼": "wink", "喜欢表情": "love", "疑惑一下": "confused",
-}
+EXPRESSIONS = json.loads(
+    (Path(__file__).resolve().parents[2] / "shared/expressions.json").read_text(encoding="utf-8")
+)["expressions"]
+COMMANDS = {phrase: row["command"] for row in EXPRESSIONS for phrase in row["voices"]}
 MAX_BYTES = 16000 * 2 * 4
 WAKE_PREFIXES = ("你好小米同学", "小米同学")
 
@@ -100,9 +100,11 @@ async def voice_stream(socket: WebSocket):
     commands = getattr(socket.app.state, "stream_commands", False)
     clock = asyncio.get_running_loop().time
     listening_until = 0.0
+    ai_reply = getattr(socket.app.state, "voice_ai", None)
+    pending_reply = None
 
     async def publish(events):
-        nonlocal listening_until
+        nonlocal listening_until, pending_reply
         now = clock()
         if listening_until and now >= listening_until:
             listening_until = 0.0
@@ -126,6 +128,11 @@ async def voice_stream(socket: WebSocket):
                 await socket.send_text(f"face:{action}")
                 logger.info("[指令已发送] %s", action)
                 return True
+            if ai_reply and listening_until and normalize(text) not in WAKE_PREFIXES:
+                if pending_reply is None:
+                    pending_reply = asyncio.create_task(ai_reply(text))
+                else:
+                    logger.info("[AI] 正在处理上一句")
         return False
 
     received = 0
@@ -155,6 +162,21 @@ async def voice_stream(socket: WebSocket):
                 reason = "command sent"
                 await socket.close()
                 return
+            if pending_reply is not None and pending_reply.done():
+                completed, pending_reply = pending_reply, None
+                try:
+                    reply, expression = completed.result()
+                except Exception as exc:
+                    logger.warning("[AI] 回复失败（%s）", getattr(exc, "code", type(exc).__name__))
+                    continue
+                print(f"[AI 回复] {reply}", flush=True)
+                if expression:
+                    await socket.send_text(f"show:{expression}")
+                    logger.info("[AI 表情已发送] %s", expression)
+                    reason = "AI expression sent"
+                    await socket.close()
+                    return
+        ai_reply = None  # Only live utterances may start an API call.
         sent_action = await publish(await run_in_threadpool(recognizer.finish))
         if not sent_action:
             await socket.send_text("done")
@@ -169,5 +191,9 @@ async def voice_stream(socket: WebSocket):
         print("[异常] 流式识别失败", flush=True)
         await socket.close(code=1011)
     finally:
+        if pending_reply is not None:
+            pending_reply.cancel()
+            with suppress(asyncio.CancelledError, Exception):
+                await pending_reply
         socket.app.state.stream_active = False
         logger.info("[音频] 会话结束，收到 %d 帧（%.2f 秒）；%s", received, received / 50, reason)

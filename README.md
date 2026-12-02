@@ -1,3 +1,5 @@
+> H5 提供 30 种圆屏表情与可选的 AI 终端回复。见 [Windows 配置与烧录](docs/WIFI_VOICE.md)。
+
 > H4 支持 [Wi-Fi 实时中文转录与 Windows 烧录](docs/WIFI_VOICE.md)。
 
 > **0.6.3输入诊断**：修正AFE VAD缓存补回，新增板上官方PCM自检、原始/AFE双路串口音频和推理/堆统计。电脑只接收、不参与识别；默认不录音。新版本尚待实机验证，见[调试步骤](docs/LOCAL_VOICE_TRACE.md)。

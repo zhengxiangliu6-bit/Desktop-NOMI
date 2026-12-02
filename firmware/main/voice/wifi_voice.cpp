@@ -53,6 +53,7 @@ struct StreamState {
     std::atomic<bool> finished{false};
     std::atomic<bool> disconnected{false};
     std::atomic<const char *> action{nullptr};
+    bool play_reply = false;
 };
 
 void websocket_event(void *context, esp_event_base_t, int32_t event, void *data) {
@@ -77,9 +78,11 @@ void websocket_event(void *context, esp_event_base_t, int32_t event, void *data)
     }
     if (!std::strcmp(message, "idle")) listening = false;
     if (!std::strcmp(message, "done")) state.finished = true;
-    if (std::strncmp(message, "face:", 5)) return;
+    const bool play_reply = std::strncmp(message, "face:", 5) == 0;
+    if (!play_reply && std::strncmp(message, "show:", 5)) return;
     for (const auto &design : face_designs) {
         if (std::strcmp(design.command, message + 5) == 0) {
+            state.play_reply = play_reply;
             state.action = design.command;
             state.finished = true;
             return;
@@ -98,7 +101,7 @@ void network(void *, esp_event_base_t base, int32_t id, void *) {
     }
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) online = false;
 }
-const char *stream_audio(AudioInput &audio) {
+const char *stream_audio(AudioInput &audio, bool &play_reply) {
     // Keep the existing HTTPS configuration. Only this connection appends the streaming route.
     char uri[sizeof(CONFIG_NOMI_WIFI_VOICE_URL) + sizeof("/stream")];
     std::snprintf(uri, sizeof(uri), "%s://%s/stream", lan ? "ws" : "wss",
@@ -166,6 +169,7 @@ const char *stream_audio(AudioInput &audio) {
     esp_websocket_client_stop(client);
     esp_websocket_client_destroy(client);
     listening = false;
+    play_reply = state.play_reply;
     return state.action.load();
 }
 void task(void *) {
@@ -178,9 +182,10 @@ void task(void *) {
             vTaskDelay(pdMS_TO_TICKS(1000));
             continue;
         }
-        const auto *action = stream_audio(audio);
+        bool play_reply = false;
+        const auto *action = stream_audio(audio, play_reply);
         pending = action ? action : "idle";
-        if (action && audio.open() == ESP_OK) {
+        if (action && play_reply && audio.open() == ESP_OK) {
             if (player.begin(audio, reinterpret_cast<const int16_t *>(okay_start), (okay_end-okay_start)/2)) {
                 int16_t stereo[640];
                 while (player.active()) {

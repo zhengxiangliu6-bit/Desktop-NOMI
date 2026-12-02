@@ -9,7 +9,7 @@ export function HardwareFace({ expression: e, animated = false }: { expression: 
   const heart = '24,43 2,21 2,9 10,2 19,2 24,10 29,2 38,2 46,9 46,21 24,43';
   return <svg viewBox="0 0 360 360" role="img" aria-label={`圆屏：${e.label}（${e.command}）`}
     className={`hw-face hw-${e.command} ${animated ? 'is-animated' : ''}`}>
-    <circle cx="180" cy="180" r="179" fill="#fff0d4" />
+    <circle cx="180" cy="180" r="179" fill={`#${e.background}`} />
     {e.decor === 'ring' && <circle className="hw-listen-ring" cx="180" cy="180" r="142" fill="none" stroke="#e8a26e" strokeWidth="4" />}
     <g fill="#e8a26e" opacity=".5"><rect x="74" y="205" width="28" height="12" rx="6"/><rect x="258" y="205" width="28" height="12" rx="6"/></g>
     <g className="hw-eyes">

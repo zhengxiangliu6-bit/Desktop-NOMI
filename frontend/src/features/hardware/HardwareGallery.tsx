@@ -18,14 +18,14 @@ export function HardwareGallery() {
     return () => window.clearInterval(timer);
   }, [playing]);
   return <section id="hardware-expressions" ref={section} className="hw-gallery" aria-label="圆屏表情实验室">
-    <div className="hw-heading"><div><p className="eyebrow">ROUND SCREEN · EXPRESSION LAB</p><h2>14种圆屏表情</h2>
+    <div className="hw-heading"><div><p className="eyebrow">ROUND SCREEN · EXPRESSION LAB</p><h2>{hardwareExpressions.length}种圆屏表情</h2>
       <p>看清每一种小情绪，再到设备上试一试。</p></div>
-      <button type="button" className="hw-play" aria-pressed={playing} onClick={()=>setPlaying(v=>!v)}>{playing?'暂停轮播':'循环演示14种'}</button>
+      <button type="button" className="hw-play" aria-pressed={playing} onClick={()=>setPlaying(v=>!v)}>{playing?'暂停轮播':`循环演示${hardwareExpressions.length}种`}</button>
     </div>
     <div className="hw-preview">
       <div className="hw-live" role="group" aria-label="当前圆屏预览"><HardwareFace key={`${index}-${replay}`} expression={current} animated /></div>
       <div className="hw-description" aria-live="polite">
-        <p className="hw-number">{String(index+1).padStart(2,'0')} / 14</p>
+        <p className="hw-number">{String(index+1).padStart(2,'0')} / {hardwareExpressions.length}</p>
         <h3>{current.label}<code>{current.command}</code></h3><p>{current.description}</p>
         <p className="hw-say">设备上说：<strong>“{current.voices[0]}”</strong></p>
         <button type="button" onClick={()=>setReplay(n=>n+1)}>重播当前表情</button>

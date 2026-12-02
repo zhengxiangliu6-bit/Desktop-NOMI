@@ -31,7 +31,7 @@ int main() {
         assert(nomi::remote_face(design.command));
         assert(gallery.apply(10,sequence++,design.command,100,true).effect==E::Face);
     }
-    assert(sequence==15);
+    assert(sequence==31);
     assert(!nomi::remote_face("unsupported"));
     char ack[120];
     auto n=nomi::encode_control_ack(ack,sizeof(ack),1,0,"probe","OK");

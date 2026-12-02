@@ -129,7 +129,7 @@ class CatalogTests(unittest.TestCase):
         import json
         from face_catalog import FACE_COMMANDS
         catalog=json.loads((Path(__file__).resolve().parents[3]/'shared/expressions.json').read_text())['expressions']
-        self.assertEqual(len(FACE_COMMANDS),14)
+        self.assertEqual(len(FACE_COMMANDS),30)
         self.assertEqual(set(FACE_COMMANDS),{x['command'] for x in catalog})
         for item in catalog:
             for phrase in item['voices']:

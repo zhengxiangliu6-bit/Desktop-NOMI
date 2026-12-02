@@ -5,10 +5,10 @@ import { hardwareExpressions } from './expressions.generated';
 
 afterEach(()=>vi.useRealTimers());
 describe('round screen expression gallery',()=>{
-  it('has fourteen distinct controls and matching voice instructions without changing chat APIs',()=>{
+  it('has thirty distinct controls and matching voice instructions without changing chat APIs',()=>{
     render(<HardwareGallery/>);
-    expect(hardwareExpressions).toHaveLength(14);
-    expect(new Set(hardwareExpressions.map(e=>e.command)).size).toBe(14);
+    expect(hardwareExpressions).toHaveLength(30);
+    expect(new Set(hardwareExpressions.map(e=>e.command)).size).toBe(30);
     for(const e of hardwareExpressions) expect(screen.getByRole('button',{name:`圆屏${e.label}`})).toBeEnabled();
     fireEvent.click(screen.getByRole('button',{name:'圆屏生气'}));
     const preview=within(screen.getByRole('group',{name:'当前圆屏预览'}));
@@ -18,12 +18,12 @@ describe('round screen expression gallery',()=>{
   });
   it('cycles through expressions and manual selection stops playback',()=>{
     vi.useFakeTimers();render(<HardwareGallery/>);
-    fireEvent.click(screen.getByRole('button',{name:'循环演示14种'}));
+    fireEvent.click(screen.getByRole('button',{name:'循环演示30种'}));
     act(()=>vi.advanceTimersByTime(3000));
     expect(screen.getByRole('button',{name:'圆屏眨眼'})).toHaveAttribute('aria-pressed','true');
     fireEvent.click(screen.getByRole('button',{name:'圆屏喜欢'}));
     act(()=>vi.advanceTimersByTime(6000));
     expect(screen.getByRole('button',{name:'圆屏喜欢'})).toHaveAttribute('aria-pressed','true');
-    expect(screen.getByRole('button',{name:'循环演示14种'})).toHaveAttribute('aria-pressed','false');
+    expect(screen.getByRole('button',{name:'循环演示30种'})).toHaveAttribute('aria-pressed','false');
   });
 });

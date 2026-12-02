@@ -18,9 +18,29 @@
 
 在已跑通局域网转录的电脑上，重启网关时在命令末尾加 `--commands`。现有固件已支持相关消息，无需重刷。先说「小米同学」，看到聆听表情后在 20 秒内说「开心一点」「难过一点」或「眨一下眼」。Windows 始终显示临时和最终转录，只有最终文字匹配词表才发送动作。执行后板子播放固定回应并回到待机，下次指令重新唤醒。终端「指令已发送」表示网关发送了动作，实际执行以板子表情为准。要回到纯转录，重启网关时去掉该参数。
 
+## 30 个表情与 AI 终端回复
+
+先用本分支构建并烧录 Wi-Fi 固件。30 组表情及中文短语见 [表情目录](../shared/expressions.json)，也可发送串口 `demo` 预览。启用 `--commands` 时，唤醒后命中明确指令会在本地执行并播放「好的」。新增示例：「兴奋一下」「害羞一下」「大哭一下」「打个哈欠」。
+
+启用 AI 时，Windows 的既有 ASR 虚拟环境需要 `pydantic-settings>=2.7,<3`。使用仓库根目录的 `.env`（Git 忽略）填写以下三项，Base URL 使用供应商提供的 OpenAI 兼容 API 根地址：
+
+```dotenv
+NOMI_LLM_BASE_URL=https://你的供应商域名/v1
+NOMI_LLM_MODEL=供应商的模型名
+NOMI_LLM_API_KEY=你的模型密钥
+```
+
+然后以局域网模式启动。在自己的电脑上使用真实令牌和密钥：
+
+```bat
+"D:\NOMI-ASR-debug\pc\.venv\Scripts\python.exe" backend\scripts\run_local_voice.py "D:\NOMI-ASR-debug\pc" --lan-ip 192.168.0.101 --commands --ai
+```
+
+说「小米同学」，看到聆听表情后说「我今天有点累」。终端先显示识别文字，再显示 `[AI 回复]`。AI 可以选一个白名单表情，板子安静显示。音频仍由 Windows 本地识别，只有唤醒后的非指令最终文字会提交到模型 API。同一会话最多一个请求在途，且不会自动重试。API 费用按供应商规则。去掉 `--ai` 即可使用局域网指令模式。
+
 ## Windows 网关
 
-切换到 `feat/h4-wifi-streaming-asr` 后，在仓库根目录分别运行：
+切换到 `feat/h5-expression-ai` 后，在仓库根目录分别运行：
 
 ```bat
 "D:\NOMI-ASR-debug\pc\.venv\Scripts\python.exe" -m pip install "websockets>=14,<17"
