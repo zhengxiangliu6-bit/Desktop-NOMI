@@ -106,3 +106,34 @@ def test_websocket_requires_token(monkeypatch):
     with pytest.raises(WebSocketDisconnect):
         with TestClient(app).websocket_connect("/device/voice/stream"):
             raise AssertionError("Unauthenticated WebSocket was accepted")
+
+
+def test_websocket_commands_require_wake_and_final_result(monkeypatch, capsys):
+    token = "test-device-token-at-least-24"
+    monkeypatch.setenv("NOMI_DEVICE_TOKEN", token)
+    monkeypatch.setattr(app.state, "stream_commands", True, raising=False)
+
+    class Stream:
+        def feed(self, pcm):
+            return {
+                0: [("最终", "开心一点")],
+                1: [("临时", "小米同学")],
+                2: [("最终", "小米同学")],
+                3: [("临时", "难过一点")],
+            }[pcm[0]]
+
+    monkeypatch.setattr(app.state, "open_local_stream", Stream, raising=False)
+    with TestClient(app).websocket_connect(
+        "/device/voice/stream", headers={"Authorization": f"Bearer {token}"}
+    ) as socket:
+        assert socket.receive_text() == "ready"
+        for value in (0, 1, 2):
+            socket.send_bytes(bytes([value]) * 640)
+        assert socket.receive_text() == "wake"
+        socket.send_bytes(bytes([3]) * 640)
+        socket.send_bytes(bytes(640))
+        assert socket.receive_text() == "face:happy"
+    assert capsys.readouterr().out.splitlines() == [
+        "[最终] 开心一点", "[临时] 小米同学", "[最终] 小米同学",
+        "[临时] 难过一点", "[最终] 开心一点",
+    ]

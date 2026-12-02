@@ -24,8 +24,12 @@ MAX_BYTES = 16000 * 2 * 4
 WAKE_PREFIXES = ("你好小米同学", "小米同学")
 
 
+def normalize(transcript: str) -> str:
+    return re.sub(r"[\s，。！？,.!?、]+", "", transcript)
+
+
 def action_for(transcript: str) -> str | None:
-    words = re.sub(r"[\s，。！？,.!?、]+", "", transcript)
+    words = normalize(transcript)
     for prefix in WAKE_PREFIXES:
         if words.startswith(prefix):
             words = words[len(prefix):]
@@ -93,12 +97,36 @@ async def voice_stream(socket: WebSocket):
         return
     socket.app.state.stream_active = True
 
-    def publish(events):
+    commands = getattr(socket.app.state, "stream_commands", False)
+    clock = asyncio.get_running_loop().time
+    listening_until = 0.0
+
+    async def publish(events):
+        nonlocal listening_until
+        now = clock()
+        if listening_until and now >= listening_until:
+            listening_until = 0.0
+            await socket.send_text("idle")
+            logger.info("[待机] 请说「小米同学」")
         for kind, transcript in events:
-            if kind in ("临时", "最终") and transcript:
-                text = "".join(char for char in transcript if char.isprintable())
-                if text.strip():
-                    print(f"[{kind}] {text}", flush=True)
+            if kind not in ("临时", "最终") or not transcript:
+                continue
+            text = "".join(char for char in transcript if char.isprintable())
+            if not text.strip():
+                continue
+            print(f"[{kind}] {text}", flush=True)
+            if not commands or kind != "最终":
+                continue
+            if not listening_until and normalize(text).startswith(WAKE_PREFIXES):
+                await socket.send_text("wake")
+                listening_until = now + 20
+                logger.info("[唤醒] 小米同学，20 秒内可说表情指令")
+            action = action_for(text) if listening_until else None
+            if action:
+                await socket.send_text(f"face:{action}")
+                logger.info("[指令已发送] %s", action)
+                return True
+        return False
 
     received = 0
     reason = "error"
@@ -123,10 +151,14 @@ async def voice_stream(socket: WebSocket):
             if received == 1:
                 logger.info("[音频] 已收到板载麦克风首帧")
             limit -= len(pcm)
-            publish(await run_in_threadpool(recognizer.feed, pcm))
-        publish(await run_in_threadpool(recognizer.finish))
-        await socket.send_text("done")
-        reason = "completed"
+            if await publish(await run_in_threadpool(recognizer.feed, pcm)):
+                reason = "command sent"
+                await socket.close()
+                return
+        sent_action = await publish(await run_in_threadpool(recognizer.finish))
+        if not sent_action:
+            await socket.send_text("done")
+        reason = "command sent" if sent_action else "completed"
         await socket.close()
     except WebSocketDisconnect as exc:
         reason = f"peer closed ({exc.code})"

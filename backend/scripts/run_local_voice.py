@@ -14,6 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="Existing USB ASR pc folder with models/")
     parser.add_argument("--lan-ip", type=IPv4Address, help="Bind to this private IPv4 address")
+    parser.add_argument("--commands", action="store_true", help="Enable wake phrase and expression commands")
     args = parser.parse_args()
     if args.lan_ip and not any(
         args.lan_ip in IPv4Network(network)
@@ -53,7 +54,9 @@ def main():
         return streaming
 
     app.state.open_local_stream = open_local_stream
-    print("[就绪] Wi-Fi 纯转录。板子联网后直接说话。", flush=True)
+    app.state.stream_commands = args.commands
+    mode = "实时转录与表情指令。说「小米同学」唤醒。" if args.commands else "纯转录。板子联网后直接说话。"
+    print(f"[就绪] Wi-Fi {mode}", flush=True)
     uvicorn.run(app, host=str(args.lan_ip or "127.0.0.1"), port=8788, ws="websockets",
                 ws_max_size=1024, ws_max_queue=16)
 

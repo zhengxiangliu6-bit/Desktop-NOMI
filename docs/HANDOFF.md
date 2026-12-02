@@ -1,3 +1,7 @@
+# H4 局域网语音指令
+
+Windows 启动器新增 --commands。现有板子支持三种控制消息，无需重刷。实时转录始终显示；唤醒后 20 秒内的最终结果才能触发动作。74 项后端测试通过，实际唤醒、表情和扬声器待实测。见 [使用说明](WIFI_VOICE.md)。
+
 # H4 局域网直连转录
 
 Windows 启动器通过 `--lan-ip` 显式绑定到指定私网地址，固件允许 `http://私网IP:8788/device/voice` 并连接 WS。默认回环监听以及 HTTPS/WSS 路径仍可用于 Cloudflare。音频、令牌只在可信局域网使用明文 WS。ESP-IDF 5.5.4 的 HTTPS 与 LAN 配置均构建通过。73 项后端测试通过。真实 Sherpa 模型经私网地址的 WebSocket 回放公开 PCM 得到「打开空调」临时和最终结果；本地拒绝公网绑定。实体板和 Windows 防火墙仍需验证。见 [部署与烧录](WIFI_VOICE.md)。
