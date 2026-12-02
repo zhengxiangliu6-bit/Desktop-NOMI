@@ -46,7 +46,7 @@ def main():
         return streaming
 
     app.state.open_local_stream = open_local_stream
-    print("[就绪] Wi-Fi 实时中文转录，等待设备开始。", flush=True)
+    print("[就绪] Wi-Fi 纯转录。板子联网后直接说话。", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=8788, ws="websockets",
                 ws_max_size=1024, ws_max_queue=16)
 
