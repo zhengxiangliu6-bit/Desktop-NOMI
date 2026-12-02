@@ -1,6 +1,7 @@
 """Run the device gateway with the existing Sherpa runtime and model cache."""
 import argparse
 import getpass
+from ipaddress import IPv4Address, IPv4Network
 import os
 import sys
 from pathlib import Path
@@ -12,7 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path, help="Existing USB ASR pc folder with models/")
+    parser.add_argument("--lan-ip", type=IPv4Address, help="Bind to this private IPv4 address")
     args = parser.parse_args()
+    if args.lan_ip and not any(
+        args.lan_ip in IPv4Network(network)
+        for network in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+    ):
+        parser.error("--lan-ip requires an RFC1918 private IPv4 address")
     sys.path.insert(0, str(ROOT / "backend"))
     sys.path.insert(0, str(ROOT / "tools/usb_asr"))
     import uvicorn
@@ -47,7 +54,7 @@ def main():
 
     app.state.open_local_stream = open_local_stream
     print("[就绪] Wi-Fi 纯转录。板子联网后直接说话。", flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=8788, ws="websockets",
+    uvicorn.run(app, host=str(args.lan_ip or "127.0.0.1"), port=8788, ws="websockets",
                 ws_max_size=1024, ws_max_queue=16)
 
 

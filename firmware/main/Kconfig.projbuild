@@ -29,7 +29,7 @@ config NOMI_WIFI_SSID
 config NOMI_WIFI_PASSWORD
     string "Wi-Fi password"
 config NOMI_WIFI_VOICE_URL
-    string "HTTPS voice gateway URL including /device/voice"
+    string "Voice gateway URL including /device/voice"
 config NOMI_WIFI_DEVICE_TOKEN
     string "Device gateway token"
 endif

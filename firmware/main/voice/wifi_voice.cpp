@@ -13,6 +13,7 @@
 #include <ctime>
 #include "esp_wifi.h"
 #include "nvs_flash.h"
+#include "lwip/inet.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include <atomic>
@@ -26,6 +27,23 @@ namespace nomi {
 namespace {
 constexpr size_t frame_samples = 320; // 20 ms at 16 kHz
 constexpr auto tag = "wifi_voice";
+constexpr std::string_view gateway_url = CONFIG_NOMI_WIFI_VOICE_URL;
+constexpr bool lan = gateway_url.substr(0, 7) == "http://";
+
+bool valid_lan_url() {
+    constexpr std::string_view suffix = ":8788/device/voice";
+    if (gateway_url.size() <= 7 + suffix.size() ||
+        gateway_url.substr(gateway_url.size() - suffix.size()) != suffix) return false;
+    auto host = gateway_url.substr(7, gateway_url.size() - 7 - suffix.size());
+    char address[16]{};
+    if (host.size() >= sizeof(address)) return false;
+    std::memcpy(address, host.data(), host.size());
+    in_addr ip{};
+    if (inet_pton(AF_INET, address, &ip) != 1) return false;
+    const uint32_t value = ntohl(ip.s_addr);
+    return (value >> 24) == 10 || (value >> 20) == 0xac1 || (value >> 16) == 0xc0a8;
+}
+
 std::atomic<const char *> pending{nullptr};
 std::atomic<bool> online{false};
 std::atomic<bool> listening{false};
@@ -71,19 +89,20 @@ void websocket_event(void *context, esp_event_base_t, int32_t event, void *data)
 
 void network(void *, esp_event_base_t base, int32_t id, void *) {
     if (base == IP_EVENT) {
-        if (!clock_started.exchange(true)) {
+        if (!lan && !clock_started.exchange(true)) {
             esp_sntp_config_t config = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
             if (esp_netif_sntp_init(&config) != ESP_OK) clock_started = false;
         }
         online = true;
-        ESP_LOGI(tag, "Wi-Fi connected, waiting for clock sync before HTTPS");
+        ESP_LOGI(tag, "%s", lan ? "Wi-Fi connected; LAN mode" : "Wi-Fi connected, waiting for clock sync before HTTPS");
     }
     if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) online = false;
 }
 const char *stream_audio(AudioInput &audio) {
     // Keep the existing HTTPS configuration. Only this connection appends the streaming route.
     char uri[sizeof(CONFIG_NOMI_WIFI_VOICE_URL) + sizeof("/stream")];
-    std::snprintf(uri, sizeof(uri), "wss://%s/stream", CONFIG_NOMI_WIFI_VOICE_URL + 8);
+    std::snprintf(uri, sizeof(uri), "%s://%s/stream", lan ? "ws" : "wss",
+                  CONFIG_NOMI_WIFI_VOICE_URL + (lan ? 7 : 8));
     char auth[sizeof(CONFIG_NOMI_WIFI_DEVICE_TOKEN) + sizeof("Authorization: Bearer \r\n")];
     std::snprintf(auth, sizeof(auth), "Authorization: Bearer %s\r\n", CONFIG_NOMI_WIFI_DEVICE_TOKEN);
 
@@ -92,7 +111,7 @@ const char *stream_audio(AudioInput &audio) {
     config.uri = uri;
     config.headers = auth;
     config.user_context = &state;
-    config.crt_bundle_attach = esp_crt_bundle_attach;
+    if (!lan) config.crt_bundle_attach = esp_crt_bundle_attach;
     config.disable_auto_reconnect = true;
     config.network_timeout_ms = 10000;
     config.buffer_size = 1024;
@@ -152,9 +171,9 @@ const char *stream_audio(AudioInput &audio) {
 void task(void *) {
     AudioInput audio;
     FixedReplyPlayer player;
-    ESP_LOGI(tag, "Automatic transcription enabled; waiting for Wi-Fi and clock");
+    ESP_LOGI(tag, "Automatic transcription enabled; waiting for network");
     while (true) {
-        if (!online || std::time(nullptr) < 1704067200) {
+        if (!online || (!lan && std::time(nullptr) < 1704067200)) {
             if (!online) esp_wifi_connect();
             vTaskDelay(pdMS_TO_TICKS(1000));
             continue;
@@ -179,14 +198,15 @@ void task(void *) {
 }
 }
 void wifi_voice_start() {
-    constexpr std::string_view url = CONFIG_NOMI_WIFI_VOICE_URL;
     constexpr std::string_view path = "/device/voice";
-    if (url.substr(0, 8) != "https://" || url.size() <= 8 + path.size() ||
-        url.substr(url.size() - path.size()) != path ||
+    const bool valid_https = gateway_url.substr(0, 8) == "https://" &&
+        gateway_url.size() > 8 + path.size() &&
+        gateway_url.substr(gateway_url.size() - path.size()) == path;
+    if (!(lan ? valid_lan_url() : valid_https) ||
         std::strlen(CONFIG_NOMI_WIFI_DEVICE_TOKEN) < 24 ||
         !CONFIG_NOMI_WIFI_SSID[0] ||
         sizeof(CONFIG_NOMI_WIFI_SSID) > 32 || sizeof(CONFIG_NOMI_WIFI_PASSWORD) > 64) {
-        ESP_LOGE(tag, "Configure Wi-Fi SSID, HTTPS gateway and device token in menuconfig");
+        ESP_LOGE(tag, "Configure Wi-Fi SSID, gateway URL and device token in menuconfig");
         return;
     }
     if (nvs_flash_init() != ESP_OK ||

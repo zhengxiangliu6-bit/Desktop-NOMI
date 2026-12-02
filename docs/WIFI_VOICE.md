@@ -2,7 +2,17 @@
 
 板子上电连网后自动把麦克风音频发到 Windows，Windows 在说话时打印 `[临时]` 中文，停顿后打印 `[最终]`。当前版本只转录，不判断唤醒词和指令。此前已烧录自动联网的 WebSocket 固件时，只需更新并重启 Windows 服务。
 
-音频经过 Cloudflare 转发，识别在 Windows 本地完成。程序不保存音频或文字文件。单次网络会话最多 120 秒，到期或断线后板子自动重连。停止演示可关闭板子电源或 Windows 网关。
+音频可经局域网直连或 Cloudflare 转发，识别在 Windows 本地完成。程序不保存音频或文字文件。单次网络会话最多 120 秒，到期或断线后板子自动重连。停止演示可关闭板子电源或 Windows 网关。
+
+## 局域网直连
+
+板子和电脑在可信局域网内、可互相访问时，可以直接连接电脑。以下示例假设电脑是 `192.168.0.101`：
+
+```bat
+"D:\NOMI-ASR-debug\pc\.venv\Scripts\python.exe" backend\scripts\run_local_voice.py "D:\NOMI-ASR-debug\pc" --lan-ip 192.168.0.101
+```
+
+固件菜单的 **Voice gateway URL including /device/voice** 填 `http://192.168.0.101:8788/device/voice`，随后重新编译烧录。板子会自动使用 WebSocket、跳过公网时间同步。保留一致的设备令牌。该模式的音频和令牌在局域网上明文传输，仅用于可信局域网。如果 Windows 防火墙阻断连接，只允许板子 IP 访问 TCP 8788，无需配置端口转发。使用 Cloudflare 时，恢复 HTTPS 地址并去掉启动命令的 `--lan-ip` 参数。
 
 ## Windows 网关
 
@@ -32,7 +42,7 @@ cd /d D:\codex\Desktop-NOMI
 python firmware\scripts\build.py --profile wifi --menuconfig
 ```
 
-在 **Desktop-NOMI H2 local audio** 菜单核对 2.4 GHz Wi-Fi 的 SSID、密码、完整 HTTPS URL 和设备令牌。URL 以 `/device/voice` 结尾，不加尾部斜杠。按 **S** 保存、**Q** 退出。配置保存在 Git 忽略的 `firmware/sdkconfig.wifi.local` 中。构建产物也包含这些配置，请保存在本机。
+在 **Desktop-NOMI H2 local audio** 菜单核对 2.4 GHz Wi-Fi 的 SSID、密码、完整网关 URL 和设备令牌。URL 以 `/device/voice` 结尾，不加尾部斜杠。按 **S** 保存、**Q** 退出。配置保存在 Git 忽略的 `firmware/sdkconfig.wifi.local` 中。构建产物也包含这些配置，请保存在本机。
 
 使用已有私有回复素材：
 
