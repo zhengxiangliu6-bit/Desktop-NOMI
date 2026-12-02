@@ -94,7 +94,7 @@ const char *stream_audio(AudioInput &audio) {
     config.user_context = &state;
     config.crt_bundle_attach = esp_crt_bundle_attach;
     config.disable_auto_reconnect = true;
-    config.network_timeout_ms = 4000;
+    config.network_timeout_ms = 10000;
     config.buffer_size = 1024;
     auto client = esp_websocket_client_init(&config);
     if (!client) return nullptr;
@@ -104,11 +104,12 @@ const char *stream_audio(AudioInput &audio) {
         return nullptr;
     }
 
-    for (unsigned i = 0; i < 200 && !state.ready && !state.disconnected; ++i)
+    for (unsigned i = 0; i < 400 && !state.ready && !state.disconnected; ++i)
         vTaskDelay(pdMS_TO_TICKS(30));
 
-    if (state.ready && !state.disconnected && audio.open() == ESP_OK) {
-        ESP_LOGI(tag, "STREAM_READY; waiting for wake phrase");
+    if (state.ready && !state.disconnected && audio.open(32) == ESP_OK) {
+        // 32 × 15 ms of DMA buffers cover short network stalls while sending.
+        ESP_LOGI(tag, "STREAM_READY; microphone streaming");
         bool audio_ok = true;
         int16_t stereo[frame_samples * 2];
         int16_t mono[frame_samples];
@@ -126,7 +127,7 @@ const char *stream_audio(AudioInput &audio) {
             for (size_t i = 0; i < got / 4; ++i) mono[offset++] = stereo[i * 2];
             if (offset != frame_samples) continue;
             if (esp_websocket_client_send_bin(client, reinterpret_cast<const char *>(mono),
-                    sizeof(mono), pdMS_TO_TICKS(150)) != sizeof(mono)) {
+                    sizeof(mono), pdMS_TO_TICKS(350)) != sizeof(mono)) {
                 ESP_LOGW(tag, "Stream audio send failed");
                 audio_ok = false;
                 break;
@@ -200,6 +201,8 @@ void wifi_voice_start() {
         esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, network, nullptr) != ESP_OK ||
         esp_wifi_set_mode(WIFI_MODE_STA) != ESP_OK ||
         esp_wifi_set_config(WIFI_IF_STA, &station) != ESP_OK || esp_wifi_start() != ESP_OK) return;
+    if (esp_wifi_set_ps(WIFI_PS_NONE) != ESP_OK)
+        ESP_LOGW(tag, "Could not disable Wi-Fi power save");
     if (xTaskCreate(task, "wifi_voice", 8192, nullptr, 4, nullptr) != pdPASS)
         ESP_LOGE(tag, "Cannot start voice task");
 }

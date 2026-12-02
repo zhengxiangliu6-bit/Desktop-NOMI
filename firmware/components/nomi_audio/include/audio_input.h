@@ -10,7 +10,7 @@ namespace nomi {
 // Single capture-task owner. Exact 1.85B pins, based on official Mic Test.
 class AudioInput {
 public:
-    esp_err_t open();
+    esp_err_t open(uint32_t dma_descriptors = 6);
     esp_err_t read(int16_t *stereo, size_t bytes, size_t *received);
     void close();
     esp_err_t speaker_begin();

@@ -19,7 +19,7 @@ bool AudioInput::overflow(i2s_chan_handle_t, i2s_event_data_t *, void *context)
     static_cast<AudioInput *>(context)->overflows_.fetch_add(1, std::memory_order_relaxed);
     return false;
 }
-esp_err_t AudioInput::open()
+esp_err_t AudioInput::open(uint32_t dma_descriptors)
 {
     if (bus_) return ESP_ERR_INVALID_STATE;
     overflows_ = 0;
@@ -34,7 +34,7 @@ esp_err_t AudioInput::open()
         ESP_RETURN_ON_ERROR(i2c_master_probe(bus_, 0x40, 100), TAG, "ES7210 probe");
         ESP_RETURN_ON_ERROR(i2c_master_probe(bus_, 0x18, 100), TAG, "ES8311 probe");
         i2s_chan_config_t channel = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_1, I2S_ROLE_MASTER);
-        channel.dma_desc_num = 6; channel.dma_frame_num = 240; channel.auto_clear_after_cb = true;
+        channel.dma_desc_num = dma_descriptors; channel.dma_frame_num = 240; channel.auto_clear_after_cb = true;
         ESP_RETURN_ON_ERROR(i2s_new_channel(&channel, &tx_, &rx_), TAG, "I2S channels");
         i2s_std_config_t cfg = {};
         cfg.clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(16000);

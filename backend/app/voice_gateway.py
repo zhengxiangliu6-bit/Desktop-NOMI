@@ -1,6 +1,7 @@
 """Dedicated device gateway. Run separately from the browser/chat application."""
 import asyncio
 import hmac
+import logging
 import io
 import os
 import re
@@ -10,6 +11,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
+logger = logging.getLogger("uvicorn.error")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 COMMANDS = {
     "开心一点": "happy", "难过一点": "sad", "眨一下眼": "blink",
@@ -98,6 +100,8 @@ async def voice_stream(socket: WebSocket):
                 if text.strip():
                     print(f"[{kind}] {text}", flush=True)
 
+    received = 0
+    reason = "error"
     try:
         await socket.accept()
         recognizer = await run_in_threadpool(factory)
@@ -106,24 +110,32 @@ async def voice_stream(socket: WebSocket):
         while limit > 0:
             message = await asyncio.wait_for(socket.receive(), timeout=5)
             if message["type"] == "websocket.disconnect":
+                reason = f"peer closed ({message.get('code')})"
                 return
             if message.get("text") == "stop":
                 break
             pcm = message.get("bytes")
             if pcm is None or len(pcm) != 640:
+                reason = "invalid audio frame"
                 await socket.close(code=1003)
                 return
+            received += 1
+            if received == 1:
+                logger.info("[音频] 已收到板载麦克风首帧")
             limit -= len(pcm)
             publish(await run_in_threadpool(recognizer.feed, pcm))
         publish(await run_in_threadpool(recognizer.finish))
         await socket.send_text("done")
+        reason = "completed"
         await socket.close()
-    except WebSocketDisconnect:
-        pass
+    except WebSocketDisconnect as exc:
+        reason = f"peer closed ({exc.code})"
     except TimeoutError:
+        reason = "no audio for 5s"
         await socket.close(code=1008)
     except Exception:
         print("[异常] 流式识别失败", flush=True)
         await socket.close(code=1011)
     finally:
         socket.app.state.stream_active = False
+        logger.info("[音频] 会话结束，收到 %d 帧（%.2f 秒）；%s", received, received / 50, reason)
