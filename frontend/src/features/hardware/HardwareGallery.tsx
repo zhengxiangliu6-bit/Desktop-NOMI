@@ -19,7 +19,7 @@ export function HardwareGallery() {
   }, [playing]);
   return <section id="hardware-expressions" ref={section} className="hw-gallery" aria-label="圆屏表情实验室">
     <div className="hw-heading"><div><p className="eyebrow">ROUND SCREEN · EXPRESSION LAB</p><h2>{hardwareExpressions.length}种圆屏表情</h2>
-      <p>看清每一种小情绪，再到设备上试一试。</p></div>
+      <p>点选表情，在上方圆屏观看动作。</p></div>
       <button type="button" className="hw-play" aria-pressed={playing} onClick={()=>setPlaying(v=>!v)}>{playing?'暂停轮播':`循环演示${hardwareExpressions.length}种`}</button>
     </div>
     <div className="hw-preview">
