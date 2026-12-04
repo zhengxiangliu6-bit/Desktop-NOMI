@@ -11,6 +11,7 @@ export function HardwareFace({ expression: e, animated = false }: { expression: 
     className={`hw-face hw-${e.command} ${animated ? 'is-animated' : ''}`}>
     <circle cx="180" cy="180" r="179" fill={`#${e.background}`} />
     {e.decor === 'ring' && <circle className="hw-listen-ring" cx="180" cy="180" r="142" fill="none" stroke="#e8a26e" strokeWidth="4" />}
+    <g className="hw-features">
     <g fill="#e8a26e" opacity=".5"><rect x="74" y="205" width="28" height="12" rx="6"/><rect x="258" y="205" width="28" height="12" rx="6"/></g>
     <g className="hw-eyes">
       {[0,1].map(i => {
@@ -38,5 +39,6 @@ export function HardwareFace({ expression: e, animated = false }: { expression: 
       {[0,1,2,3].map(i=><polyline key={i} points={`${266+(i%2?12:0)},${107+(i>1?12:0)} ${266+(i%2?12:0)},${99+(i>1?12:0)} ${274+(i%2?12:0)},${99+(i>1?12:0)}`}/>)}</g>}
     {['sleep','question','exclaim'].includes(e.decor) && <g fill="#283445" fontFamily="Arial, sans-serif" fontSize="14" fontWeight="700">
       {(e.decor==='sleep'?[0,1,2]:[0]).map(i=><text key={i} x={250+i*12} y={106-i*14}>{e.decor==='sleep'?'Z':e.decor==='question'?'?':'!'}</text>)}</g>}
+    </g>
   </svg>;
 }

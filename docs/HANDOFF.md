@@ -1,3 +1,7 @@
+## GitHub Pages 表情动画
+
+30 个圆屏表情的大预览现在各有可见动作；缩略图保持静止，保留系统减弱动态效果设置。前端构建和两项生产 Pages 浏览器测试通过，包含逐个验证动画、移动端与刷新。本次仅更新静态页面。
+
 ## 30 个圆屏表情的 GitHub Pages 发布
 
 公开 Pages 仅从 main 发布。此分支只提升静态前端图库和测试，保留原 Mock 页面与部署权限。合并后 Pages 工作流自动发布，页面入口为 #hardware-expressions。固件和 AI 服务继续在 feat/h5-expression-ai 分支。
