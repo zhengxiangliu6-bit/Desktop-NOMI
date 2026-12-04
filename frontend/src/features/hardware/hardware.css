@@ -14,7 +14,7 @@
 .is-animated.hw-relaxed .hw-features {
   animation: hw-breathe 2.4s ease-in-out infinite;
 }
-.is-animated:is(.hw-happy,.hw-excited,.hw-giggle) .hw-features {
+.is-animated:is(.hw-happy,.hw-giggle) .hw-features {
   animation: hw-bounce .95s ease-in-out infinite;
 }
 .is-animated:is(.hw-sad,.hw-crying,.hw-pout) .hw-features {
@@ -29,7 +29,7 @@
 .is-animated:is(.hw-scared,.hw-angry,.hw-annoyed,.hw-dizzy) .hw-features {
   animation: hw-shake .95s ease-in-out infinite;
 }
-.is-animated:is(.hw-surprised,.hw-shocked,.hw-yawn) .hw-open-mouth {
+.is-animated:is(.hw-surprised,.hw-shocked) .hw-open-mouth {
   animation: hw-gasp 1.6s ease-in-out infinite;
 }
 .is-animated:is(.hw-sleepy,.hw-bored,.hw-focus) .hw-eyes {
@@ -87,4 +87,28 @@
 @keyframes hw-heartbeat {
   0%, 45%, 100% { transform: scale(1); }
   18% { transform: scale(1.16); }
+}
+
+.is-animated.hw-excited .hw-features {
+  animation: hw-excited-jump .9s ease-in-out infinite;
+}
+.is-animated.hw-yawn .hw-open-mouth {
+  animation: hw-yawn-mouth 1.65s ease-in-out infinite;
+}
+.is-animated.hw-yawn .hw-eyes {
+  animation: hw-yawn-eyes 1.65s ease-in-out infinite;
+}
+
+@keyframes hw-excited-jump {
+  0%, 100% { transform: translateY(5px) scaleY(.94); }
+  44% { transform: translateY(-25px) scale(1.06); }
+  72% { transform: translateY(2px); }
+}
+@keyframes hw-yawn-mouth {
+  0%, 100% { transform: scale(1.25, .13); }
+  55%, 68% { transform: scale(1.4, 1.16); }
+}
+@keyframes hw-yawn-eyes {
+  0%, 100% { transform: scaleY(1.3); }
+  55%, 68% { transform: scaleY(.28); }
 }
