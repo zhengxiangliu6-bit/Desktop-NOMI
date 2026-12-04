@@ -33,3 +33,31 @@ test('static round screen gallery includes every hardware expression and works o
   await page.reload();await expect(gallery).toBeVisible();
   expect(requests).toEqual([]);
 });
+
+test('excited and yawning change painted frames after selecting from the mobile gallery', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await page.goto('./#hardware-expressions');
+  const preview = page.getByRole('group', {name:'当前圆屏预览'});
+  for (const [label, selector, peak] of [
+    ['兴奋', '.hw-features', 396],
+    ['哈欠', '.hw-open-mouth', 910],
+  ] as const) {
+    await page.getByRole('button', {name: `圆屏${label}`, exact: true}).click();
+    await expect(preview).toBeInViewport({ratio: 0.95});
+    const capture = (time: number) => preview.evaluate((element, offset) => {
+      for (const animation of element.getAnimations({subtree: true})) {
+        animation.pause();
+        animation.currentTime = offset;
+      }
+    }, time);
+    await capture(0);
+    const initial = await preview.locator(selector).boundingBox();
+    const firstFrame = await preview.screenshot();
+    await capture(peak);
+    const moved = await preview.locator(selector).boundingBox();
+    const secondFrame = await preview.screenshot();
+    expect(Math.abs(initial!.y - moved!.y) + Math.abs(initial!.height - moved!.height)).toBeGreaterThan(15);
+    expect(firstFrame.equals(secondFrame)).toBe(false);
+  }
+});
